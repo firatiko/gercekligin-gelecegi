@@ -1,0 +1,34 @@
+---
+/** Derse ait Qiskit defteri: Colab'da aç + indir. Defterler notebooks/ (depo) ve public/notebooks/ (site) altında. */
+import { SITE } from '../site.config';
+import { u } from '../lib/url';
+import { getLang, UI } from '../lib/i18n';
+interface Props { file: string }
+const { file } = Astro.props;
+const lang = getLang(Astro.url), t = UI[lang].nb;
+const repoPath = SITE.repo.replace('https://github.com/', '');
+const colab = `https://colab.research.google.com/github/${repoPath}/blob/${SITE.branch}/notebooks/${lang === 'en' ? 'en/' : ''}${file}`;
+const dl = u(`notebooks/${lang === 'en' ? 'en/' : ''}${file}`);
+---
+<aside class="nb">
+  <div class="nb-icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 11h8M8 14h8M8 17h5" stroke="currentColor" stroke-width="1.6"/></svg>
+  </div>
+  <div>
+    <p class="nb-title">{t.title}</p>
+    <p class="nb-text">{t.text}</p>
+    <div class="nb-actions">
+      {SITE.repoReady && <a class="btn small primary" href={colab} rel="noopener" target="_blank">{t.colab}</a>}
+      <a class="btn small" href={dl} download>{t.download}</a>
+    </div>
+    {!SITE.repoReady && <p class="nb-note">{t.noRepo}</p>}
+  </div>
+</aside>
+<style>
+  .nb { display: flex; gap: 1rem; padding: 1rem 1.2rem; border-radius: 14px; border: 1px solid rgba(53,232,255,.35); background: rgba(53,232,255,.05); margin: 2rem 0; }
+  .nb-icon { color: var(--accent-2); width: 34px; flex: none; }
+  .nb-title { font-family: var(--display); font-weight: 700; margin: 0 0 .3rem; }
+  .nb-text { font-size: .93rem; color: var(--soft); margin: 0 0 .7rem; }
+  .nb-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .nb-note { font-size: .8rem; color: var(--muted); margin: .5rem 0 0; }
+</style>

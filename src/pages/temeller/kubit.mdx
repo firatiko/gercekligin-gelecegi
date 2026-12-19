@@ -1,0 +1,99 @@
+---
+layout: ../../layouts/Lesson.astro
+title: Kübit ve Bloch küresi
+description: Bir kübit iki karmaşık sayıdan oluşan bir vektördür. Bloch küresi, bu vektörü bir küre üzerinde bir ok olarak görmemizi sağlar.
+module: Temeller
+moduleHref: temeller/
+step: Ders 1 / 4
+next: { href: temeller/olcum/, title: Süperpozisyon ve ölçüm }
+notebook: 01-qubit.ipynb
+updated: 30 Kasım 2026
+---
+import BlochExplorer from '../../components/labs/BlochExplorer.astro';
+import Box from '../../components/Box.astro';
+import Sources from '../../components/Sources.astro';
+import Quiz from '../../components/Quiz.astro';
+
+## Bitten kübite
+
+Klasik bir bit iki değerden birini alır: 0 ya da 1. Bir **kübit** (kuantum bit) ise iki temel durumun, <span class="ket">|0⟩</span> ve <span class="ket">|1⟩</span>'in, bir **süperpozisyonunda** bulunabilir:
+
+<div class="math">|ψ⟩ = α|0⟩ + β|1⟩</div>
+
+Burada α ve β **karmaşık sayılardır** ve **genlik** adını alırlar. Matematiksel olarak kübit iki bileşenli bir vektördür:
+
+<div class="math">|0⟩ = [1, 0] · |1⟩ = [0, 1] · |ψ⟩ = [α, β]</div>
+
+Genlikler rastgele seçilemez. Ölçüm olasılıklarının toplamı 1 olmak zorunda olduğu için şu koşul hep sağlanır (bir sonraki derste nedenini göreceğiz):
+
+<div class="math">|α|² + |β|² = 1</div>
+
+## İki sayı, aslında iki açı
+
+İlk bakışta α ve β dört gerçek sayı içeriyor gibi görünüyor (her birinin gerçel ve sanal kısmı). Ama iki tanesi düşüyor:
+
+- Normalizasyon koşulu bir serbestliği ortadan kaldırıyor.
+- Durumun tamamını <span class="ket">e<sup>iγ</sup></span> gibi bir sayıyla çarpmak (**global faz**) hiçbir ölçülebilir sonucu değiştirmiyor, yani fiziksel olarak aynı durum.
+
+Geriye iki gerçek parametre kalıyor. Bunları iki açı olarak yazabiliriz:
+
+<div class="math">|ψ⟩ = cos(θ/2)|0⟩ + e<sup>iφ</sup> sin(θ/2)|1⟩ &nbsp;&nbsp; (0 ≤ θ ≤ π, 0 ≤ φ &lt; 2π)</div>
+
+θ ve φ bir küre üzerindeki bir noktanın enlemi ve boylamı gibi davranır. Bu küreye **Bloch küresi** denir:
+
+- **Kuzey kutbu** <span class="ket">|0⟩</span>, **güney kutbu** <span class="ket">|1⟩</span>.
+- **Ekvator** üzerindeki her nokta eşit bir süperpozisyondur: ölçümde %50 0, %50 1. Bunlar sadece **göreli faz** φ ile birbirinden ayrılır. Örneğin <span class="ket">|+⟩ = (|0⟩ + |1⟩)/√2</span> ve <span class="ket">|+i⟩ = (|0⟩ + i|1⟩)/√2</span>.
+
+<BlochExplorer />
+
+Önce θ kaydırıcısını oynat: ok kuzeyden güneye indikçe P(1) artıyor. Sonra θ'yı 90°'de bırakıp φ'yi değiştir: ok ekvator üzerinde dönüyor, ama ölçüm olasılıkları hiç değişmiyor. Faz, tek başına ölçümde görünmeyen ama bir sonraki kapıların sonucunu tamamen değiştirebilen bir bilgidir. Bu fikir 3. derste (girişim) çok önemli olacak.
+
+## Kapılar küre üzerinde dönüşlerdir
+
+Bir kübite uygulanan her işlem (kapı) **birim (unitary) bir 2×2 matristir**. Birim matrisler vektörün uzunluğunu korur, yani Bloch küresi üzerindeki oku sadece **döndürür**. En sık kullanılanlar:
+
+| Kapı | Matris | Bloch küresinde etkisi |
+|---|---|---|
+| X | <span class="ket">[[0, 1], [1, 0]]</span> | x ekseni etrafında 180°: <span class="ket">&#124;0⟩ ↔ &#124;1⟩</span> (klasik NOT) |
+| Z | <span class="ket">[[1, 0], [0, −1]]</span> | z ekseni etrafında 180°: <span class="ket">&#124;1⟩</span>'in işaretini çevirir |
+| H | <span class="ket">(1/√2)·[[1, 1], [1, −1]]</span> | (x+z)/√2 ekseni etrafında 180°: <span class="ket">&#124;0⟩ → &#124;+⟩</span> |
+| S | <span class="ket">[[1, 0], [0, i]]</span> | z ekseni etrafında 90° |
+| T | <span class="ket">[[1, 0], [0, e<sup>iπ/4</sup>]]</span> | z ekseni etrafında 45° |
+
+Laboratuvarda **H** düğmesine bas: ok kuzey kutbundan ekvatora (<span class="ket">|+⟩</span>) dönüyor. Bir kez daha bas: geri kuzeye dönüyor. İki H'nin birbirini götürmesi, girişimin ilk örneği.
+
+<Box kind="dikkat">
+  <p>"Kübit aynı anda hem 0 hem 1'dir" cümlesi sık kullanılır ama yanıltıcıdır. Süperpozisyondaki bir kübit tamamen belirli bir durumdadır, yani Bloch küresi üzerinde tek bir noktadır. Belirsiz olan, ölçüm sonucudur. Ayrıca küre üzerinde birbirine dik görünen iki ok, birbirine dik (ortogonal) iki durum demek değildir: ortogonal durumlar kürenin zıt kutuplarında durur (<span class="ket">|0⟩</span> ve <span class="ket">|1⟩</span> gibi). Formüldeki θ/2'nin sebebi bu.</p>
+</Box>
+
+## Qiskit ile dene
+
+Aynı şeyi IBM'in açık kaynak kuantum kütüphanesi Qiskit ile yapmak istersen:
+
+```python
+# pip install qiskit
+from qiskit import QuantumCircuit
+from qiskit.quantum_info import Statevector
+
+qc = QuantumCircuit(1)
+qc.h(0)                      # |0⟩ → |+⟩
+psi = Statevector(qc)
+print(psi)                   # [0.707+0j, 0.707+0j]
+print(psi.probabilities())   # [0.5, 0.5]
+```
+
+<Box kind="basit">
+  <ul>
+    <li>Bloch küresi sadece <b>tek bir kübitin saf durumunu</b> gösterir. Çok kübitli bir sistemin durumunu küreler üzerinde tam olarak çizemeyiz. 4. derste dolanık bir kübitin okunun kısaldığını göreceğiz.</li>
+    <li>Gerçek donanımda kapılar sonsuz hızlı ve kusursuz değildir. Laboratuvardaki dönüş animasyonu, kapının matematiksel etkisini gösterir; gerçek bir lazer ya da mikrodalga darbesinin dinamiğini birebir modellemez.</li>
+  </ul>
+</Box>
+
+<Quiz id="kubit" />
+
+<Sources items={[
+  { text: 'M. A. Nielsen, I. L. Chuang, Quantum Computation and Quantum Information, 10. yıl baskısı, Cambridge University Press (2010)', href: 'https://doi.org/10.1017/CBO9780511976667', note: 'Bölüm 1.2 (kübitler), 4.2 (tek kübit işlemleri ve Bloch küresi)' },
+  { text: 'N. D. Mermin, Quantum Computer Science: An Introduction, Cambridge University Press (2007)', note: 'Bölüm 1, bilgisayar bilimci gözüyle giriş' },
+  { text: 'J. Preskill, Ph219/CS219 Quantum Computation ders notları, Caltech', href: 'http://theory.caltech.edu/~preskill/ph229/', note: 'Bölüm 2' },
+  { text: 'Qiskit açık kaynak deposu', href: 'https://github.com/Qiskit/qiskit', note: 'Bu sitenin kuantum motoru Qiskit 2.6 çıktılarıyla test edilir' },
+]} />

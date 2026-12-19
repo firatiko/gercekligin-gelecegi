@@ -1,0 +1,111 @@
+---
+layout: ../../../layouts/Lesson.astro
+title: "Variational algorithms: VQE and QAOA"
+description: Methods designed for today's noisy quantum computers. The quantum computer prepares and measures a state, a classical computer improves the parameters. Let us find the energy of a molecular model and the best cut of a graph together.
+module: Algorithms
+moduleHref: en/algorithms/
+step: Lesson 5 / 6
+prev: { href: en/algorithms/phase-estimation/, title: Phase estimation and Shor }
+next: { href: en/lab/, title: "Lab: build your own circuit" }
+notebook: 09-vqe-qaoa.ipynb
+updated: 1 December 2026
+---
+import VQELab from '../../../components/labs/VQELab.astro';
+import QAOALab from '../../../components/labs/QAOALab.astro';
+import Box from '../../../components/Box.astro';
+import Sources from '../../../components/Sources.astro';
+import Quiz from '../../../components/Quiz.astro';
+
+## Why "variational"?
+
+Algorithms such as Shor and Grover need long, deep circuits, and for large problems they need error-corrected quantum computers. Today's devices are noisy and of intermediate scale; John Preskill named this era **NISQ** (Noisy Intermediate-Scale Quantum). Variational algorithms were designed to suit these devices:
+
+1. The quantum computer prepares a state with a **short** circuit that has adjustable angles (θ). This circuit is called an **ansatz**.
+2. The state is measured and a cost (for example an energy) is computed.
+3. A classical optimiser changes θ and the loop repeats.
+
+The quantum and the classical computer work as a team.
+
+## VQE: finding the lowest energy
+
+One of the most important questions in chemistry and materials science is the **ground-state energy** of a system. This energy is described by a **Hamiltonian** H. The **variational principle** says: whatever state you prepare, the average energy you measure can never go below the ground-state energy.
+
+<div class="math">E(θ) = ⟨ψ(θ)| H |ψ(θ)⟩ ≥ E₀</div>
+
+So if we find the θ that minimises E(θ), we approach the ground-state energy. This is the **variational quantum eigensolver** (VQE).
+
+In the lab we use a simple model of two interacting spins (the transverse-field Ising model):
+
+<div class="math">H = −Z₀Z₁ − h·(X₀ + X₁) &nbsp;&nbsp;→&nbsp;&nbsp; E₀ = −√(1 + 4h²)</div>
+
+The first term rewards spins pointing the same way, the second term (a field of strength h) rewards superposition. The ansatz: an RY(θ) rotation on each qubit, followed by a CNOT.
+
+<VQELab />
+
+Press "Optimise": the point walks downhill on the energy surface and reaches the exact ground-state energy. Then **switch off the CNOT**: the best energy now stays above the exact value. The ground state of this model is entangled, and an ansatz that cannot create entanglement can never reach it.
+
+The walking direction is computed with the **parameter-shift rule**: for gates like RY, the derivative of the energy with respect to θ is obtained exactly from two runs of the same circuit with θ ± π/2. Gradients are measured this way on real hardware too.
+
+## QAOA: finding the best cut
+
+The **quantum approximate optimisation algorithm** (QAOA) applies the same idea to combinatorial optimisation. The example problem is **MaxCut**: split the nodes of a graph into two groups so that the number of edges between the groups is as large as possible. MaxCut is a simple model of problems like distributing conflicting jobs between two machines, two shifts or two lines.
+
+In QAOA each bit string z represents a split, and C(z) is the number of cut edges. The circuit applies two operations in turn:
+
+- **Cost step** <span class="ket">e<sup>−iγ·C</sup></span>: adds to each split a phase proportional to the number of edges it cuts.
+- **Mixing step** <span class="ket">e<sup>−iβ·ΣX</sup></span>: rotates all qubits with RX and turns the phases into probabilities (interference).
+
+A QAOA with p layers has 2p parameters (γ, β). In the lab p = 1.
+
+<QAOALab />
+
+Click the brightest point on the heat map or press "Find the best γ, β", then measure a few times. On the square graph the expected cut with p = 1 is at most 3 (the maximum cut is 4); the best solutions (green) still mostly come out on top. As the number of layers p grows, the approximation ratio improves.
+
+<Box kind="guven" title="How useful is this today?">
+  <p>Variational algorithms are the methods with which real experiments can be done on today's hardware: energies of small molecules have been computed and small optimisation problems solved. But at practical sizes they have <b>no proven advantage</b> over classical methods. For MaxCut, for example, the classical Goemans–Williamson algorithm finds, in expectation, at least 87.8% of the maximum cut on every graph. It has also been shown that as the number of parameters grows the energy landscape becomes flat almost everywhere ("barren plateaus") and optimisation gets harder. Variational algorithms are an active research field; exaggerated claims call for caution.</p>
+</Box>
+
+## Try it with Qiskit
+
+VQE: measure the energy with Qiskit's Estimator primitive and optimise with SciPy.
+
+```python
+import numpy as np
+from scipy.optimize import minimize
+from qiskit import QuantumCircuit
+from qiskit.circuit import Parameter
+from qiskit.quantum_info import SparsePauliOp
+from qiskit.primitives import StatevectorEstimator
+
+h = 1.0
+H = SparsePauliOp.from_list([("ZZ", -1.0), ("IX", -h), ("XI", -h)])
+t0, t1 = Parameter("θ0"), Parameter("θ1")
+ansatz = QuantumCircuit(2)
+ansatz.ry(t0, 0); ansatz.ry(t1, 1); ansatz.cx(0, 1)
+
+est = StatevectorEstimator()
+energy = lambda th: float(est.run([(ansatz, H, th)]).result()[0].data.evs)
+result = minimize(energy, x0=[2.2, -2.4], method="COBYLA")
+print(round(result.fun, 4), round(-np.sqrt(1 + 4 * h**2), 4))   # -2.2361 -2.2361
+```
+
+<Box kind="basit">
+  <ul>
+    <li>The lab computes the energy and the cut value as <b>exact</b> expectation values. On a real device these values are estimated from a finite number of shots; statistical noise and hardware noise make the optimisation harder.</li>
+    <li>The two-spin model is a very simple analogue of real chemistry problems. For real molecules the Hamiltonian has hundreds of terms and the number of qubits grows quickly.</li>
+    <li>The "best γ, β" in the QAOA lab are found with a grid search. In real applications this search is done with the quantum circuit itself and is expensive.</li>
+  </ul>
+</Box>
+
+<Quiz id="vqe" />
+
+<Sources items={[
+  { text: 'J. Preskill, "Quantum Computing in the NISQ era and beyond", Quantum 2, 79 (2018)', href: 'https://doi.org/10.22331/q-2018-08-06-79' },
+  { text: 'A. Peruzzo et al., "A variational eigenvalue solver on a photonic quantum processor", Nature Communications 5, 4213 (2014)', href: 'https://doi.org/10.1038/ncomms5213' },
+  { text: "P. J. J. O'Malley et al., \"Scalable quantum simulation of molecular energies\", Physical Review X 6, 031007 (2016)", href: 'https://doi.org/10.1103/PhysRevX.6.031007' },
+  { text: 'J. Tilly et al., "The Variational Quantum Eigensolver: a review of methods and best practices", Physics Reports 986, 1–128 (2022)', href: 'https://arxiv.org/abs/2111.05176' },
+  { text: 'E. Farhi, J. Goldstone, S. Gutmann, "A Quantum Approximate Optimization Algorithm" (2014)', href: 'https://arxiv.org/abs/1411.4028' },
+  { text: 'K. Mitarai, M. Negoro, M. Kitagawa, K. Fujii, "Quantum circuit learning", Physical Review A 98, 032309 (2018)', href: 'https://doi.org/10.1103/PhysRevA.98.032309', note: 'the parameter-shift rule' },
+  { text: 'J. R. McClean et al., "Barren plateaus in quantum neural network training landscapes", Nature Communications 9, 4812 (2018)', href: 'https://doi.org/10.1038/s41467-018-07090-4' },
+  { text: 'M. X. Goemans, D. P. Williamson, "Improved approximation algorithms for maximum cut and satisfiability problems using semidefinite programming", Journal of the ACM 42(6), 1115–1145 (1995)', href: 'https://doi.org/10.1145/227683.227684' },
+]} />

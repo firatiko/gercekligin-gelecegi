@@ -1,0 +1,24 @@
+---
+/** Kaynakça. items: { text, href?, note? }[] */
+import { getLang, UI } from '../lib/i18n';
+interface Item { text: string; href?: string; note?: string }
+interface Props { items: Item[]; title?: string }
+const { items, title = UI[getLang(Astro.url)].sources } = Astro.props;
+---
+<section class="sources" aria-label={title}>
+  <h2>{title}</h2>
+  <ol>
+    {items.map((it) => (
+      <li>
+        {it.href ? <a href={it.href} rel="noopener" target="_blank">{it.text}</a> : it.text}
+        {it.note && <span class="note"> — {it.note}</span>}
+      </li>
+    ))}
+  </ol>
+</section>
+<style>
+  .sources { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  .sources h2 { font-size: 1.1rem; margin-top: 0.5rem; }
+  .sources ol { font-size: 0.9rem; color: var(--soft); }
+  .note { color: var(--muted); }
+</style>

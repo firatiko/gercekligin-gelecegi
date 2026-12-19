@@ -1,0 +1,250 @@
+---
+/** Yoğunluk matrisi ve Kraus kanalları (T1, T2, depolarizasyon, ölçüm) etkileşimli laboratuvarı. */
+import { getLang } from '../../lib/i18n';
+const lang = getLang(Astro.url);
+const T = {
+  tr: {
+    title: 'Yoğunluk matrisi gürültü laboratuvarı',
+    pPlus: '|+⟩ Süperpozisyon', pOne: '|1⟩ T₁ gevşemesi', pBell: 'Bell |Φ+⟩ (2 kübit)', pInt: 'H–Z–H Girişim',
+    ctrl: 'Fiziksel gürültü parametreleri',
+    t: 'Devre / bekleme süresi (t)', t1: 'Enerji gevşemesi (T₁)', t2: 'Eşevrelilik (T₂ ≤ 2T₁)',
+    dep: 'Kapı başına depolarizasyon (p)', ro: 'Ölçüm (readout) hatası',
+    clamped: 'Fiziksel sınır uygulandı: T₂ ≤ 2·T₁',
+    bloch: 'Bloch küresi (kesikli: ideal · dolu: gürültülü)',
+    circ: 'Devre (her kapıdan sonra gürültü uygulanır)', add: 'Kapı ekle:', clr: 'Sıfırla',
+    fid: 'İdeale Sadakat (F)', pur: 'Saflık Tr(ρ²)', len: 'Bloch |r₀|', tphi: 'Saf faz T_φ',
+    probs: 'Ölçüm olasılıkları (üst: ideal · alt: gürültülü)',
+    rho: 'Yoğunluk matrisi ρ (üstte gerçel, altta sanal kısım · köşegen dışı = eşevrelilik)',
+    q0: '2 kübitte tek kübit kapıları q0\'a uygulanır; CNOT\'un kontrolü q0, hedefi q1.',
+  },
+  en: {
+    title: 'Density-matrix noise lab',
+    pPlus: '|+⟩ Superposition', pOne: '|1⟩ T₁ relaxation', pBell: 'Bell |Φ+⟩ (2 qubits)', pInt: 'H–Z–H Interference',
+    ctrl: 'Physical noise parameters',
+    t: 'Circuit / idle time (t)', t1: 'Energy relaxation (T₁)', t2: 'Coherence (T₂ ≤ 2T₁)',
+    dep: 'Depolarizing error per gate (p)', ro: 'Readout error',
+    clamped: 'Physical bound active: T₂ ≤ 2·T₁',
+    bloch: 'Bloch sphere (dashed: ideal · solid: noisy)',
+    circ: 'Circuit (noise applied after each gate layer)', add: 'Add gate:', clr: 'Reset',
+    fid: 'Fidelity to Ideal (F)', pur: 'Purity Tr(ρ²)', len: 'Bloch |r₀|', tphi: 'Pure dephasing T_φ',
+    probs: 'Measurement probabilities (top: ideal · bottom: noisy)',
+    rho: 'Density matrix ρ (real part on top, imaginary below · off-diagonals = coherence)',
+    q0: 'With 2 qubits, single-qubit gates act on q0; CNOT uses q0 as control and q1 as target.',
+  },
+}[lang];
+---
+<div class="lab nl" data-lab="noise" data-lang={lang}>
+  <div class="lab-head"><span class="lab-title">{T.title}</span></div>
+  <div class="nl-presets" data-presets>
+    <button type="button" class="nl-btn active" data-preset="plus">{T.pPlus}</button>
+    <button type="button" class="nl-btn" data-preset="one">{T.pOne}</button>
+    <button type="button" class="nl-btn" data-preset="bell">{T.pBell}</button>
+    <button type="button" class="nl-btn" data-preset="interf">{T.pInt}</button>
+  </div>
+  <div class="nl-grid">
+    <div class="nl-card">
+      <h3>{T.ctrl}</h3>
+      <label class="nl-ctrl"><span>{T.t} <b data-v="t"></b></span><input type="range" min="0" max="200" step="1" value="40" data-in="t" /></label>
+      <label class="nl-ctrl"><span>{T.t1} <b data-v="t1"></b></span><input type="range" min="10" max="300" step="5" value="100" data-in="t1" /></label>
+      <label class="nl-ctrl"><span>{T.t2} <b data-v="t2"></b></span><input type="range" min="5" max="300" step="5" value="80" data-in="t2" /></label>
+      <div class="nl-warn" data-clamp style="display:none">{T.clamped}</div>
+      <label class="nl-ctrl"><span>{T.dep} <b data-v="dep"></b></span><input type="range" min="0" max="30" step="0.5" value="2" data-in="dep" /></label>
+      <label class="nl-ctrl"><span>{T.ro} <b data-v="ro"></b></span><input type="range" min="0" max="15" step="0.5" value="1" data-in="ro" /></label>
+    </div>
+    <div class="nl-card">
+      <h3>{T.bloch}</h3>
+      <div class="nl-bloch-row" data-bloch></div>
+      <h3 style="margin-top:12px">{T.circ}</h3>
+      <div class="nl-presets" style="margin-bottom:6px">
+        <span class="muted" style="font-size:12px;align-self:center">{T.add}</span>
+        <button type="button" class="nl-btn" data-add="H">H</button>
+        <button type="button" class="nl-btn" data-add="X">X</button>
+        <button type="button" class="nl-btn" data-add="Z">Z</button>
+        <button type="button" class="nl-btn" data-add="S">S</button>
+        <button type="button" class="nl-btn" data-add="T">T</button>
+        <button type="button" class="nl-btn" data-add="CNOT" data-cnot>CNOT</button>
+        <button type="button" class="nl-btn" data-clear>{T.clr}</button>
+      </div>
+      <div class="nl-bar" data-circ></div>
+      <p class="nl-note" data-q0note>{T.q0}</p>
+    </div>
+  </div>
+  <div class="nl-metrics">
+    <div class="nl-m"><span>{T.fid}</span><b data-m="fid"></b></div>
+    <div class="nl-m"><span>{T.pur}</span><b data-m="pur"></b></div>
+    <div class="nl-m"><span>{T.len}</span><b data-m="len"></b></div>
+    <div class="nl-m"><span>{T.tphi}</span><b data-m="tphi"></b></div>
+  </div>
+  <div class="nl-grid">
+    <div class="nl-card"><h3>{T.probs}</h3><div class="nl-bars" data-bars></div></div>
+    <div class="nl-card"><h3>{T.rho}</h3><div class="nl-rho" data-rho></div></div>
+  </div>
+</div>
+
+<style>
+  /* İçeriği JavaScript ile (innerHTML) üretilen öğeler Astro'nun kapsam özniteliğini taşımaz; bu yüzden :global() */
+  .nl-presets { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0 14px; }
+  .nl-btn { background: var(--bg-2); border: 1px solid var(--line); color: var(--soft); padding: 6px 11px; border-radius: 9px; font-size: 13px; cursor: pointer; }
+  .nl-btn:hover, .nl-btn.active { border-color: var(--accent-2); background: color-mix(in srgb, var(--accent-2) 15%, var(--bg-2)); color: var(--text); }
+  .nl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  @media (max-width: 780px) { .nl-grid { grid-template-columns: 1fr; } }
+  .nl-card { background: var(--bg-2); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .nl-card h3 { margin: 0 0 10px; font-size: 14.5px; color: var(--text); }
+  .nl-ctrl { display: block; margin-bottom: 10px; font-size: 13px; color: var(--soft); }
+  .nl-ctrl span { display: flex; justify-content: space-between; margin-bottom: 3px; }
+  .nl-ctrl b { font-family: var(--mono); color: var(--text); }
+  .nl-ctrl input { width: 100%; accent-color: var(--accent-2); cursor: pointer; }
+  .nl-warn { font-size: 12px; color: var(--warn); margin: -4px 0 8px; }
+  .nl-bloch-row { display: flex; justify-content: space-around; flex-wrap: wrap; gap: 10px; }
+  .nl :global(.nl-bloch-wrap) { text-align: center; }
+  .nl :global(.nl-bloch-cap) { font: 11.5px var(--mono); color: var(--soft); margin-top: 3px; }
+  .nl-bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; min-height: 38px; align-items: center; }
+  .nl :global(.nl-chip) { font: 12px var(--mono); padding: 3px 8px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 22%, var(--bg-2)); border: 1px solid var(--accent); color: var(--text); }
+  .nl-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  @media (max-width: 680px) { .nl-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .nl-m { background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .nl-m span { display: block; font-size: 11.5px; color: var(--muted); }
+  .nl-m b { font: 700 17px var(--mono); color: var(--text); }
+  .nl-m b.good { color: var(--ok); } .nl-m b.mid { color: var(--warn); } .nl-m b.low { color: #ff5c7a; }
+  .nl-bars { display: flex; flex-direction: column; gap: 8px; }
+  .nl :global(.nl-brow) { display: grid; grid-template-columns: 44px 1fr 102px; align-items: center; gap: 8px; font: 12px var(--mono); }
+  .nl :global(.nl-track) { height: 18px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; position: relative; overflow: hidden; }
+  .nl :global(.nl-fi) { position: absolute; top: 0; left: 0; height: 50%; background: color-mix(in srgb, var(--accent) 75%, transparent); }
+  .nl :global(.nl-fn) { position: absolute; bottom: 0; left: 0; height: 50%; background: var(--accent-2); }
+  .nl-rho { display: grid; gap: 4px; font: 11.5px var(--mono); }
+  .nl :global(.nl-rc) { padding: 6px 2px; text-align: center; border-radius: 6px; border: 1px solid var(--line); color: var(--text); line-height: 1.35; }
+  .nl :global(.nl-rc i) { display: block; font-style: normal; color: var(--soft); font-size: 10.5px; }
+  .nl-note { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+</style>
+
+<script>
+  import { simulateNoisyCircuit, type GateName } from '../../lib/noise';
+
+  const PRESETS: Record<string, { nq: 1 | 2; gates: GateName[] }> = {
+    plus: { nq: 1, gates: ['H'] },
+    one: { nq: 1, gates: ['X'] },
+    bell: { nq: 2, gates: ['H', 'CNOT'] },
+    interf: { nq: 1, gates: ['H', 'Z', 'H'] },
+  };
+
+  function drawBloch(canvas: HTMLCanvasElement, vI: [number, number, number], vN: [number, number, number]) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), W = 166, H = 166;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
+    const ctx = canvas.getContext('2d')!;
+    ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
+    const cx = W / 2, cy = H / 2, R = 60;
+    const proj = (v: [number, number, number]): [number, number] => [cx + R * (-0.42 * v[0] + 0.9 * v[1]), cy + R * (0.3 * v[0] + 0.12 * v[1] - 0.94 * v[2])];
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(140,170,255,0.35)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.beginPath();
+    for (let a = 0; a <= 60; a++) {
+      const th = (a / 60) * Math.PI * 2;
+      const p = proj([Math.cos(th), Math.sin(th), 0]);
+      if (a === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+    }
+    ctx.strokeStyle = 'rgba(140,170,255,0.22)'; ctx.lineWidth = 1; ctx.stroke();
+    const arrow = (v: [number, number, number], color: string, dashed: boolean) => {
+      const p = proj(v);
+      ctx.save(); if (dashed) ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p[0], p[1]);
+      ctx.strokeStyle = color; ctx.lineWidth = dashed ? 1.8 : 2.6; ctx.stroke(); ctx.restore();
+      ctx.beginPath(); ctx.arc(p[0], p[1], dashed ? 3.5 : 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = color; ctx.fill();
+    };
+    arrow(vI, 'rgba(155,123,255,0.75)', true);
+    arrow(vN, '#35e8ff', false);
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-lab="noise"]')) {
+    const isEn = root.dataset.lang === 'en';
+    let state: { nq: 1 | 2; gates: GateName[] } = { nq: 1, gates: ['H'] };
+    const inp = (k: string) => root.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!;
+    const set = (sel: string, v: string) => (root.querySelector<HTMLElement>(sel)!.textContent = v);
+
+    const render = () => {
+      const res = simulateNoisyCircuit(state.nq, state.gates, {
+        timeUs: +inp('t').value,
+        t1Us: +inp('t1').value,
+        t2Us: +inp('t2').value,
+        depol: +inp('dep').value / 100,
+        readout: +inp('ro').value / 100,
+      });
+      set('[data-v="t"]', `${inp('t').value} µs`);
+      set('[data-v="t1"]', `${inp('t1').value} µs`);
+      set('[data-v="t2"]', `${res.t2Effective} µs`);
+      set('[data-v="dep"]', `${(+inp('dep').value).toFixed(1)}%`);
+      set('[data-v="ro"]', `${(+inp('ro').value).toFixed(1)}%`);
+      root.querySelector<HTMLElement>('[data-clamp]')!.style.display = res.t2Clamped ? 'block' : 'none';
+      root.querySelector<HTMLElement>('[data-cnot]')!.style.display = state.nq === 2 ? 'inline-block' : 'none';
+      root.querySelector<HTMLElement>('[data-q0note]')!.style.display = state.nq === 2 ? 'block' : 'none';
+
+      const cb = root.querySelector<HTMLElement>('[data-circ]')!;
+      cb.innerHTML = state.gates.length
+        ? state.gates.map((g) => `<span class="nl-chip">${g}</span>`).join('')
+        : '<span class="muted" style="font-size:12px">|0⟩ (idle)</span>';
+
+      const cls = (v: number) => (v > 0.85 ? 'good' : v > 0.55 ? 'mid' : 'low');
+      const mF = root.querySelector<HTMLElement>('[data-m="fid"]')!;
+      const mP = root.querySelector<HTMLElement>('[data-m="pur"]')!;
+      mF.textContent = res.fidelity.toFixed(3); mF.className = cls(res.fidelity);
+      mP.textContent = res.purity.toFixed(3); mP.className = cls(res.purity);
+      const r0 = res.blochNoisy[0];
+      set('[data-m="len"]', Math.hypot(r0[0], r0[1], r0[2]).toFixed(3));
+      set('[data-m="tphi"]', res.tPhiUs === null ? (isEn ? '∞ (T₁-lim.)' : '∞ (saf T₁)') : `${Math.round(res.tPhiUs)} µs`);
+
+      const bRow = root.querySelector<HTMLElement>('[data-bloch]')!;
+      bRow.innerHTML = '';
+      for (let q = 0; q < state.nq; q++) {
+        const w = document.createElement('div'); w.className = 'nl-bloch-wrap';
+        const cv = document.createElement('canvas');
+        drawBloch(cv, res.blochIdeal[q], res.blochNoisy[q]);
+        const cap = document.createElement('div'); cap.className = 'nl-bloch-cap';
+        const v = res.blochNoisy[q];
+        cap.textContent = `q${q} (${v[0].toFixed(2)}, ${v[1].toFixed(2)}, ${v[2].toFixed(2)})`;
+        w.append(cv, cap); bRow.append(w);
+      }
+
+      const dim = 1 << state.nq;
+      const bars = root.querySelector<HTMLElement>('[data-bars]')!;
+      bars.innerHTML = Array.from({ length: dim }, (_, k) => {
+        const lbl = `|${k.toString(2).padStart(state.nq, '0')}⟩`;
+        return `<div class="nl-brow"><span>${lbl}</span><div class="nl-track"><div class="nl-fi" style="width:${(res.probsIdeal[k] * 100).toFixed(1)}%"></div><div class="nl-fn" style="width:${(res.probsNoisy[k] * 100).toFixed(1)}%"></div></div><span>${(res.probsIdeal[k] * 100).toFixed(0)}% / ${(res.probsNoisy[k] * 100).toFixed(0)}%</span></div>`;
+      }).join('');
+
+      const rhoEl = root.querySelector<HTMLElement>('[data-rho]')!;
+      rhoEl.style.gridTemplateColumns = `repeat(${dim}, minmax(0, 1fr))`;
+      // Karmaşık sayının iki bileşenini de göster: S ve T kapılarından sonra eşevrelilik sanal kısımda durabilir.
+      const num = (v: number) => (Math.abs(v) < 0.005 ? ' 0.00' : `${v < 0 ? '−' : ' '}${Math.abs(v).toFixed(2)}`);
+      let cells = '';
+      for (let r = 0; r < dim; r++) {
+        for (let c = 0; c < dim; c++) {
+          const [re, im] = res.rhoNoisy[r][c];
+          const mag = Math.min(1, Math.hypot(re, im));
+          const bg = r === c ? `rgba(53,232,255,${(0.12 + 0.45 * mag).toFixed(2)})` : `rgba(155,123,255,${(0.05 + 0.48 * mag).toFixed(2)})`;
+          const imTxt = Math.abs(im) < 0.005 ? '' : `<i>${im < 0 ? '−' : '+'}${Math.abs(im).toFixed(2)}i</i>`;
+          cells += `<div class="nl-rc" style="background:${bg}">${num(re)}${imTxt}</div>`;
+        }
+      }
+      rhoEl.innerHTML = cells;
+    };
+
+    root.querySelector('[data-presets]')!.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-preset]');
+      if (!b) return;
+      root.querySelectorAll('[data-preset]').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      const p = PRESETS[b.dataset.preset!];
+      state = { nq: p.nq, gates: [...p.gates] };
+      render();
+    });
+    root.querySelectorAll<HTMLElement>('[data-add]').forEach((b) =>
+      b.addEventListener('click', () => {
+        if (state.gates.length < 8) { state.gates.push(b.dataset.add as GateName); render(); }
+      })
+    );
+    root.querySelector('[data-clear]')!.addEventListener('click', () => { state.gates = []; render(); });
+    root.querySelectorAll('input').forEach((i) => i.addEventListener('input', render));
+    render();
+  }
+</script>

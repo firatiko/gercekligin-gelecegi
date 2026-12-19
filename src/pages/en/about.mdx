@@ -1,0 +1,34 @@
+---
+layout: ../../layouts/Lesson.astro
+title: About
+description: What is this platform, how is the content made and how is its accuracy checked?
+updated: 1 December 2026
+---
+import Box from '../../components/Box.astro';
+
+## Purpose
+
+This platform was built to learn what goes on inside quantum computers **by reading and by simulation**. Many good resources on quantum computing stay at the circuit level. We want to go one step further inside: to show what a laser does to an atom, how two atoms become entangled and what happens when an atom is lost. The platform started in Turkish, for learners in Turkey, and is now available in English too.
+
+## Our accuracy principles
+
+1. **Sources:** every technical claim rests on a paper, a standard or a textbook and is listed at the end of the page.
+2. **Tests:** all simulations use a single quantum engine. On every change this engine is automatically compared with the output of the same circuits in IBM's open-source Qiskit library: well-known circuits (Bell, GHZ, Grover), 30 randomly generated circuits, every gate type in the lab, the Deutsch–Jozsa, QFT, phase estimation, VQE and QAOA circuits, and the period-finding step of Shor's algorithm. The Phase 3 labs are checked the same way: the noise lab's density-matrix calculation is compared with Qiskit Aer's T₁/T₂ and depolarizing channels, the surface code's stabilizers and decoder with Qiskit's Pauli algebra, and the Rabi and Ramsey formulas with numerical time evolution. Numerical claims made in the lessons (for example Grover's success probability or the best value QAOA can reach) are tested too. There are currently more than 180 automated tests and all of them pass. The Qiskit notebooks are also run from start to finish before publication and are published with their outputs.
+3. **Stating simplifications openly:** every visualisation simplifies reality. On every page we state what we simplified in a box with a yellow border.
+4. **Avoiding hype:** the word "quantum" is often used for claims that have nothing to do with science. We describe only published scientific results and mark what is uncertain as uncertain.
+5. **Expert review:** the content will be reviewed by a physicist before publication. Until that review is complete the site is marked as a "preview".
+
+<Box kind="not" title="How is the content made?">
+  <p>The texts and simulations of this preview were prepared together with Claude, Anthropic's AI model. Sources and numerical checks follow the principles above. Content prepared with AI can contain mistakes too. That is why review by a human expert and feedback from readers are an essential part of the process.</p>
+</Box>
+
+## Report an error, contribute
+
+If you see a mistake or want to make a suggestion, use the **Report an error** button at the bottom of the page. Code and content are open source: the code (including the code cells of the Qiskit notebooks) is shared under the MIT licence, and the lesson texts and other content under CC BY 4.0. You may use the content in your own classes as long as you credit the source.
+
+## Roadmap
+
+- **Phase 1 (done):** the Fundamentals module, the 3D hardware simulation and the introductory lesson on quantum and crypto.
+- **Phase 2 (done):** Algorithms (Deutsch–Jozsa, Grover, QFT, phase estimation and Shor, VQE/QAOA), a lab where you build your own circuit and run it on the 3D hardware, a Qiskit notebook for every lesson, and the English version.
+- **Phase 3 (this version):** density-matrix noise lab (T₁/T₂, depolarizing), d=3 surface code error correction (QEC), Rabi/Ramsey laser control, BB84 quantum key distribution, and new Qiskit notebooks for these four lessons. Next: expert review and school and university partnerships.
+- **Explore (v0.3.1):** From brain to tryptophan: a 3D journey through scale from 15 cm to 1 nm and a superradiance lab for the tryptophan networks of microtubules. The first case study that tests a popular claim with real physics.

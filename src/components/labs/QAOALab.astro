@@ -1,0 +1,128 @@
+---
+/** QAOA (p = 1) ile MaxCut: ⟨C⟩(γ, β) yüzeyi, en iyi parametre, örneklenen çözüm. */
+import { QAOAL } from '../../lib/labtext';
+import { getLang } from '../../lib/i18n';
+const t = QAOAL[getLang(Astro.url)];
+---
+<div class="lab" data-lab="qaoa">
+  <div class="lab-head"><span class="lab-title">{t.title}</span><span class="lab-tag">{t.tag}</span></div>
+  <div class="controls">
+    <label class="sel">{t.graph}: <select data-g>{t.graphs.map((g, i) => <option value={i}>{g}</option>)}</select></label>
+    <button class="btn small primary" data-opt>{t.opt}</button>
+    <button class="btn small" data-measure>{t.measure}</button>
+  </div>
+  <div class="qa-grid">
+    <div>
+      <svg class="graph" data-svg viewBox="0 0 240 240" role="img" aria-label={t.graph}></svg>
+      <p class="hint">{t.note}</p>
+    </div>
+    <div>
+      <p class="st">{t.land}</p>
+      <div class="hm-wrap"><canvas class="hm" data-hm></canvas><canvas class="hm over" data-over></canvas></div>
+      <div class="axis"><span>γ = 0</span><span>γ →</span><span>π</span></div>
+    </div>
+    <div>
+      <div class="readout" aria-live="polite">
+        <div>γ = <b data-ga></b>, β = <b data-be></b></div>
+        <div>{t.exp}: <b data-exp></b></div>
+        <div>{t.best}: <b data-best></b></div>
+        <div>{t.ratio}: <b data-ratio></b></div>
+        <div data-sample style="margin-top:.4rem"></div>
+      </div>
+      <p class="st" style="margin-top:.8rem">{t.dist}</p>
+      <div class="list" data-list></div>
+    </div>
+  </div>
+</div>
+<style>
+  .sel { display: inline-flex; align-items: center; gap: .4rem; font-size: .93rem; }
+  .sel select { background: #10172a; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: .35rem .5rem; font: inherit; }
+  .qa-grid { display: grid; grid-template-columns: minmax(180px, 240px) minmax(200px, 300px) 1fr; gap: 1.2rem; align-items: start; }
+  @media (max-width: 900px) { .qa-grid { grid-template-columns: 1fr 1fr; } .qa-grid > div:last-child { grid-column: 1 / -1; } }
+  @media (max-width: 560px) { .qa-grid { grid-template-columns: 1fr; } }
+  .graph { width: 100%; max-width: 240px; display: block; margin: 0 auto; }
+  .st { font-size: .85rem; color: var(--muted); margin: 0 0 .4rem; }
+  .hm-wrap { position: relative; width: 100%; aspect-ratio: 1; }
+  .hm { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 10px; border: 1px solid var(--line); }
+  .over { cursor: crosshair; border-color: transparent; }
+  .axis { display: flex; justify-content: space-between; font-size: .75rem; color: var(--muted); font-family: var(--mono); margin-top: .2rem; }
+  .list :global(.li) { display: grid; grid-template-columns: 4.5rem 1fr 3rem 2.6rem; gap: .5rem; align-items: center; font-family: var(--mono); font-size: .8rem; margin: 3px 0; }
+  .list :global(.lb) { height: 8px; background: rgba(255,255,255,.06); border-radius: 4px; overflow: hidden; }
+  .list :global(.lb i) { display: block; height: 100%; background: #9b7bff; }
+  .list :global(.li.opt .lb i) { background: #3dff8a; }
+</style>
+<script>
+  import { qaoaState, expectedCut, maxCut, cutValue, type Edge } from '../../lib/algorithms';
+  import { drawHeatmap, prepCanvas } from '../../lib/charts';
+  import { QAOAL } from '../../lib/labtext';
+  const t = QAOAL[document.documentElement.lang === 'en' ? 'en' : 'tr'];
+  const PI = Math.PI, G = 44;
+  const GRAPHS: { n: number; edges: Edge[] }[] = [
+    { n: 4, edges: [[0, 1], [1, 2], [2, 3], [3, 0]] },
+    { n: 4, edges: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2]] },
+    { n: 5, edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [1, 4]] },
+    { n: 6, edges: [[0, 1], [1, 2], [2, 0], [3, 4], [4, 5], [5, 3], [0, 3], [2, 5]] },
+  ];
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-lab="qaoa"]')) {
+    const gSel = root.querySelector<HTMLSelectElement>('[data-g]')!, svg = root.querySelector<SVGSVGElement>('[data-svg]')!;
+    const hm = root.querySelector<HTMLCanvasElement>('[data-hm]')!, over = root.querySelector<HTMLCanvasElement>('[data-over]')!;
+    let gr = GRAPHS[0], ga = 0.4, be = 0.3, sample: number | null = null, grid = new Float64Array(G * G);
+    const exp = (g: number, b: number) => expectedCut(qaoaState(gr.n, gr.edges, [g], [b]), gr.edges);
+    const pos = (i: number) => { const a = -PI / 2 + (2 * PI * i) / gr.n; return [120 + 88 * Math.cos(a), 120 + 88 * Math.sin(a)]; };
+    const drawGraph = () => {
+      const bit = (i: number) => (sample === null ? null : (sample >> i) & 1);
+      let s = '';
+      for (const [a, b] of gr.edges) {
+        const [x1, y1] = pos(a), [x2, y2] = pos(b), cut = sample !== null && bit(a) !== bit(b);
+        s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${cut ? '#3dff8a' : 'rgba(170,185,230,.55)'}" stroke-width="${cut ? 3 : 2}" ${cut ? 'stroke-dasharray="6 4"' : ''}/>`;
+      }
+      for (let i = 0; i < gr.n; i++) {
+        const [x, y] = pos(i), b = bit(i), fill = b === null ? '#1b2240' : b ? '#ff8a3d' : '#4da3ff';
+        s += `<circle cx="${x}" cy="${y}" r="16" fill="${fill}" stroke="#c5cfee" stroke-width="1.5"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="12" font-family="ui-monospace,monospace" fill="#fff">${i}</text>`;
+      }
+      svg.innerHTML = s;
+    };
+    const toXY = (g: number, b: number, w: number, h: number) => [(g / PI) * w, h - (b / (PI / 2)) * h];
+    const drawMap = () => {
+      for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) grid[j * G + i] = exp((PI * (i + 0.5)) / G, ((PI / 2) * (j + 0.5)) / G);
+      let lo = Infinity, hi = -Infinity; for (const v of grid) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      drawHeatmap(hm, grid, G, G, lo, hi);
+    };
+    const drawOver = () => {
+      const { ctx, w, h } = prepCanvas(over), [x, y] = toXY(ga, be, w, h);
+      ctx.fillStyle = '#35e8ff'; ctx.strokeStyle = '#0b1020'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = '11px ui-monospace, monospace'; ctx.fillText('β ↑', 6, 14);
+    };
+    const readout = () => {
+      const st = qaoaState(gr.n, gr.edges, [ga], [be]), e = expectedCut(st, gr.edges), mc = maxCut(gr.n, gr.edges);
+      root.querySelector('[data-ga]')!.textContent = ga.toFixed(3);
+      root.querySelector('[data-be]')!.textContent = be.toFixed(3);
+      root.querySelector('[data-exp]')!.textContent = e.toFixed(3);
+      root.querySelector('[data-best]')!.textContent = String(mc.best);
+      root.querySelector('[data-ratio]')!.textContent = (e / mc.best).toFixed(3);
+      const opt = new Set(mc.arg);
+      const top = [...st.a.entries()].map(([k, v]) => ({ k, p: v[0] ** 2 + v[1] ** 2 })).sort((a, b) => b.p - a.p).slice(0, 8);
+      root.querySelector('[data-list]')!.innerHTML = top.map(({ k, p }) =>
+        `<div class="li ${opt.has(k) ? 'opt' : ''}"><span>${k.toString(2).padStart(gr.n, '0')}</span><span class="lb"><i style="width:${(p / top[0].p) * 100}%"></i></span><span>${(p * 100).toFixed(1)}%</span><span>C=${cutValue(k, gr.edges)}</span></div>`).join('');
+      root.querySelector('[data-sample]')!.innerHTML = sample === null ? '' :
+        `${t.sample}: <b>${sample.toString(2).padStart(gr.n, '0')}</b> · ${cutValue(sample, gr.edges)} ${t.cut}${opt.has(sample) ? ` · <b style="color:var(--ok)">${t.optimal}</b>` : ''}`;
+    };
+    const all = () => { drawGraph(); drawMap(); drawOver(); readout(); };
+    gSel.addEventListener('change', () => { gr = GRAPHS[+gSel.value]; sample = null; all(); });
+    over.addEventListener('click', (e) => { const r = over.getBoundingClientRect(); ga = ((e.clientX - r.left) / r.width) * PI; be = (1 - (e.clientY - r.top) / r.height) * (PI / 2); sample = null; drawGraph(); drawOver(); readout(); });
+    root.querySelector('[data-opt]')!.addEventListener('click', () => {
+      let bi = 0; for (let i = 1; i < grid.length; i++) if (grid[i] > grid[bi]) bi = i;
+      ga = (PI * ((bi % G) + 0.5)) / G; be = ((PI / 2) * (Math.floor(bi / G) + 0.5)) / G;
+      for (let s = 0.05; s > 1e-4; s /= 2) for (let r = 0; r < 6; r++) {   // yerel iyileştirme
+        let best = exp(ga, be), moved = false;
+        for (const [dg, db] of [[s, 0], [-s, 0], [0, s], [0, -s]]) { const v = exp(ga + dg, be + db); if (v > best + 1e-12) { best = v; ga += dg; be += db; moved = true; break; } }
+        if (!moved) break;
+      }
+      sample = null; drawGraph(); drawOver(); readout();
+    });
+    root.querySelector('[data-measure]')!.addEventListener('click', () => { sample = qaoaState(gr.n, gr.edges, [ga], [be]).sample(); drawGraph(); readout(); });
+    new ResizeObserver(() => { drawMap(); drawOver(); }).observe(hm);
+    all();
+  }
+</script>

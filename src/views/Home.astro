@@ -1,0 +1,247 @@
+---
+/** Ana sayfa (iki dilli). src/pages/index.astro ve src/pages/en/index.astro bunu kullanır. */
+import Base from '../layouts/Base.astro';
+import { site, TEMELLER, ALGORITMALAR } from '../site.config';
+import { u } from '../lib/url';
+import { getLang, localPath } from '../lib/i18n';
+const lang = getLang(Astro.url), S = site(lang), L = (p: string) => u(localPath(p, lang));
+const T = {
+  tr: {
+    eyebrow: 'Türkçe · açık kaynak · kaynaklı',
+    intro: 'Kuantum bilgisayarlar nasıl çalışır? Bir kübit gerçekte nedir, lazer bir atomu nasıl süperpozisyona sokar, iki atom nasıl dolanık hâle gelir, Grover ya da Shor algoritması içeride ne yapar? Burada bunları okuyarak öğrenir, simülasyonlarla kendi gözünle görürsün.',
+    cta1: '3D kuantum işlemciye gir', cta2: 'Temellerden başla',
+    whatTitle: 'Neler var',
+    hw: ['Donanım · 3D', 'Kuantum bilgisayarın içine gir', 'Lazerlerin iyonları adreslediği bir tuzak ve 20 atomluk bir bal peteği dizisi. Süperpozisyonu, dolanıklığı, ölçümü ve kaybolan bir atomun yerine yedek atom konmasını adım adım izle.', 'Donanım modülü →'],
+    fund: ['Temeller', 'Kübitten dolanıklığa', 'Bloch küresi, ölçüm, girişim ve dolanıklık. Her derste kendin kurcalayabileceğin bir laboratuvar var.', 'Derslere başla →'],
+    algo: ['Algoritmalar', 'Deutsch–Jozsa\'dan QAOA\'ya', 'Grover araması, kuantum Fourier dönüşümü, faz kestirimi, Shor, VQE ve QAOA; her biri etkileşimli.', 'Algoritmalara git →'],
+    lab: ['Laboratuvar', 'Kendi devreni kur', 'Kapıları yerleştir, durumu canlı izle, Qiskit kodunu kopyala ve devreni 3D donanımda çalıştır.', 'Laboratuvarı aç →'],
+    crypto: ['Kuantum ve Kripto', 'Kuantum bilgisayar Bitcoin\'i kırabilir mi?', 'Shor algoritmasını küçük bir sayıyla çalıştır, ardından gerçek bir imza anahtarını kırmak için ne kadar büyük bir makine gerektiğini kaynaklarıyla gör.', 'Derse git →'],
+    noise: ['Aşama 3 · Yoğunluk Matrisi', 'Gürültü ve eşevresizlik', 'T₁, T₂, depolarizasyon ve ölçüm gürültüsünün Bloch vektörünü ve saflığı nasıl düşürdüğünü canlı izle.', 'Gürültü laboratuvarı →'],
+    qec: ['Aşama 3 · Hata Düzeltme', 'Yüzey kodu ve mantıksal kübit', '3 kübit tekrarlama kodu, d=3 döndürülmüş yüzey kodu sendromları ve hata eşiği grafiği.', 'QEC laboratuvarı →'],
+    laser: ['Aşama 3 · Fiziksel Kontrol', 'Lazer, Rabi ve Ramsey', 'Rabi salınımı, rezonans sapması (detuning) ve Ramsey saçaklarıyla kapı darbelerini dene.', 'Lazer kontrol dersi →'],
+    qkd: ['Aşama 3 · QKD', 'BB84 kuantum anahtar dağıtımı', 'Alice, Bob ve dinleyici Eve arasında tek foton paylaşımı ve QBER ile dinleme tespiti.', 'BB84 simülatörü →'],
+    exploreTitle: 'Keşif · Vaka Çalışmaları',
+    exploreLede: 'Ana kuantum hesaplama müfredatının yanında, popüler bilimsel iddiaları gerçek Hamiltoniyenler ve 3D görselleştirmeyle sınayan özel etkileşimli modüller.',
+    trp: ['Kuantum Biyoloji · 3D + Simülasyon', 'Beyinden Triptofana: Süper Işıma', '15 cm\'den 1 nm\'ye 3D ölçek yolculuğu ve mikrotübüllerdeki triptofan ağlarında Lehmberg–Dicke Hamiltoniyeni. "Kuantum fiber optik" ve ısıl kalkan iddialarını gerçek fizikle sına.', 'Yolculuğu ve laboratuvarı aç →'],
+    howTitle: 'Nasıl çalışıyoruz',
+    how: [
+      ['Kaynaklı', 'Her teknik iddianın yanında bir makale, standart ya da ders kitabı var. Kaynak gösteremediğimiz şeyi yazmıyoruz.'],
+      ['Test edilmiş', 'Simülasyonların arkasındaki kuantum motoru, aynı devrelerin IBM\'in açık kaynak Qiskit kütüphanesindeki çıktısıyla otomatik olarak karşılaştırılıyor.'],
+      ['Basitleştirmeler açık', 'Görselleştirme gerçeği basitleştirmek zorunda. Neyi basitleştirdiğimizi her sayfada ayrı bir kutuda yazıyoruz.'],
+      ['Açık kaynak', 'Kod ve içerik herkese açık. Bir hata gördüğünde bildirebilir ya da düzeltmeyi kendin önerebilirsin.'],
+    ],
+    nextTitle: 'Sırada ne var',
+    next: ['Aşama 3 (eklendi) · Sırada', ['Eklendi: Gürültü/yoğunluk matrisi laboratuvarı, d=3 yüzey kodu (QEC), Rabi/Ramsey lazer kontrolü, BB84 QKD ve bunların Qiskit defterleri', 'Sırada: Bilimsel danışman incelemesi, okul ve üniversite pilot iş birlikleri']],
+    status: 'İçeriğin yayından önce bir fizikçi tarafından incelenmesi planlanıyor.',
+    lessons: 'ders',
+  },
+  en: {
+    eyebrow: 'Open source · with references · in Turkish and English',
+    intro: 'How do quantum computers work? What is a qubit really, how does a laser put an atom into superposition, how do two atoms become entangled, and what do Grover\'s or Shor\'s algorithms actually do inside? Here you learn by reading and see it with your own eyes in simulations.',
+    cta1: 'Enter the 3D quantum processor', cta2: 'Start with the fundamentals',
+    whatTitle: 'What is inside',
+    hw: ['Hardware · 3D', 'Step inside a quantum computer', 'A trap where lasers address individual ions, and a 20-atom honeycomb array. Watch superposition, entanglement, measurement and the replacement of a lost atom from a reservoir, step by step.', 'Hardware module →'],
+    fund: ['Fundamentals', 'From qubits to entanglement', 'The Bloch sphere, measurement, interference and entanglement. Every lesson has a lab you can play with.', 'Start the lessons →'],
+    algo: ['Algorithms', 'From Deutsch–Jozsa to QAOA', 'Grover\'s search, the quantum Fourier transform, phase estimation, Shor, VQE and QAOA, all interactive.', 'Go to algorithms →'],
+    lab: ['Lab', 'Build your own circuit', 'Place gates, watch the state live, copy the Qiskit code and run your circuit on 3D hardware.', 'Open the lab →'],
+    crypto: ['Quantum & Crypto', 'Can a quantum computer break Bitcoin?', 'Run Shor\'s algorithm on a small number, then see, with sources, how large a machine it would take to break a real signature key.', 'Go to the lesson →'],
+    noise: ['Phase 3 · Density Matrix', 'Noise & decoherence', 'Watch T₁ relaxation, T₂ dephasing, depolarizing noise and readout error shrink the Bloch vector live.', 'Noise lab →'],
+    qec: ['Phase 3 · Error Correction', 'Surface code & logical qubits', '3-qubit repetition code, d=3 rotated surface code syndromes and the interactive threshold plot.', 'QEC lab →'],
+    laser: ['Phase 3 · Physical Control', 'Lasers, Rabi & Ramsey', 'Explore Rabi oscillations, detuning and Ramsey interferometry fringes interactively.', 'Laser control lesson →'],
+    qkd: ['Phase 3 · QKD', 'BB84 quantum key distribution', 'Simulate single-photon key sharing between Alice, Bob and Eve and watch QBER expose interception.', 'BB84 simulator →'],
+    exploreTitle: 'Explore · Case Studies',
+    exploreLede: 'Alongside the core quantum computing curriculum, standalone interactive modules that test popular scientific claims with real Hamiltonians and 3D visualisations.',
+    trp: ['Quantum Biology · 3D + Simulation', 'From Brain to Tryptophan: Superradiance', 'A 3D journey through scale from 15 cm to 1 nm, plus a Lehmberg–Dicke Hamiltonian lab for microtubule tryptophan networks. Test "quantum fibre optics" and thermal-shield claims with real physics.', 'Open journey & lab →'],
+    howTitle: 'How we work',
+    how: [
+      ['Referenced', 'Every technical claim comes with a paper, standard or textbook. If we cannot cite it, we do not write it.'],
+      ['Tested', 'The quantum engine behind the simulations is automatically checked against the output of the same circuits in IBM\'s open-source Qiskit library.'],
+      ['Simplifications stated', 'Visualisation has to simplify reality. Every page lists what we simplified in a separate box.'],
+      ['Open source', 'Code and content are open. If you find a mistake you can report it or propose the fix yourself.'],
+    ],
+    nextTitle: 'What comes next',
+    next: ['Phase 3 (added) · Up next', ['Added: Density-matrix noise lab, d=3 surface code (QEC), Rabi/Ramsey laser control, BB84 QKD and their Qiskit notebooks', 'Up next: Scientific advisor review, school and university pilots']],
+    status: 'The content is planned to be reviewed by a physicist before the public release.',
+    lessons: 'lessons',
+  },
+}[lang];
+const cards = [
+  { d: T.hw, href: 'donanim/', feature: true },
+  { d: T.fund, href: 'temeller/', n: TEMELLER.length },
+  { d: T.algo, href: 'algoritmalar/', n: ALGORITMALAR.length },
+  { d: T.lab, href: 'laboratuvar/' },
+  { d: T.crypto, href: 'kripto/' },
+  { d: T.noise, href: 'laboratuvar/gurultu/' },
+  { d: T.qec, href: 'algoritmalar/hata-duzeltme/' },
+  { d: T.laser, href: 'donanim/lazer-kontrol/' },
+  { d: T.qkd, href: 'kripto/qkd/' },
+];
+
+// "Nereden başlamalı?": hedef kitleye göre üç başlangıç rotası
+const ROUTES = {
+  tr: {
+    title: 'Nereden başlamalı?', lede: 'Hedefine göre bir başlangıç rotası seç. Bütün içerik ücretsiz ve açık kaynak.',
+    items: [
+      { tag: 'Yönetici · Karar verici · Kamu', h: 'Strateji, donanım ve kripto riski', p: 'Ağır matematiğe girmeden kuantum bilgisayarların bugünkü gerçek sınırlarını, donanımın olgunluğunu ve kurumlar için kuantum sonrası kriptografiye geçişi kavra.',
+        links: [['Kurumsal PQC ve Mosca', L('kripto/') + '#kurumsal-pqc'], ['Donanım karşılaştırması', L('donanim/') + '#donanim-karsilastirma'], ['İlkelerimiz', L('hakkinda/')]] },
+      { tag: 'Öğrenci · Meraklı', h: 'Görsel ve sezgisel rota', p: 'Bloch küresini, ölçümü ve dolanıklığı etkileşimli deneylerle öğren; ardından 3D simülasyonda işlemcinin içine girip kendi devreni çalıştır.',
+        links: [['1. ders: Kübit', L('temeller/kubit/')], ['3D simülasyon', L('donanim/simulasyon/')], ['Laboratuvar', L('laboratuvar/')]] },
+      { tag: 'Mühendis · Araştırmacı', h: 'Algoritmalar ve Qiskit', p: 'Deutsch–Jozsa, Grover, QFT, faz kestirimi, Shor ve VQE/QAOA devrelerini test edilmiş Qiskit defterleriyle çalıştır; kaynak tahminlerini ve donanım kısıtlarını incele.',
+        links: [['Algoritmalar', L('algoritmalar/')], ['Devre kur, Qiskit\'e aktar', L('laboratuvar/')], ['Shor ve kripto', L('kripto/')]] },
+    ],
+  },
+  en: {
+    title: 'Where to start?', lede: 'Pick the starting route that fits your goal. All content is free and open source.',
+    items: [
+      { tag: 'Executive · Decision-maker · Public sector', h: 'Strategy, hardware and crypto risk', p: 'Understand the real limits of today\'s quantum computers, how mature the hardware is and what moving to post-quantum cryptography means for organisations, without heavy maths.',
+        links: [['Organisations, PQC and Mosca', L('kripto/') + '#enterprise-pqc'], ['Hardware comparison', L('donanim/') + '#hardware-comparison'], ['Our principles', L('hakkinda/')]] },
+      { tag: 'Student · Curious learner', h: 'The visual, intuitive route', p: 'Learn the Bloch sphere, measurement and entanglement with interactive experiments, then step inside the processor in the 3D simulation and run your own circuit.',
+        links: [['Lesson 1: The qubit', L('temeller/kubit/')], ['3D simulation', L('donanim/simulasyon/')], ['Lab', L('laboratuvar/')]] },
+      { tag: 'Engineer · Researcher', h: 'Algorithms and Qiskit', p: 'Run Deutsch–Jozsa, Grover, QFT, phase estimation, Shor and VQE/QAOA with tested Qiskit notebooks; study resource estimates and hardware constraints.',
+        links: [['Algorithms', L('algoritmalar/')], ['Build a circuit, export to Qiskit', L('laboratuvar/')], ['Shor and crypto', L('kripto/')]] },
+    ],
+  },
+}[lang];
+---
+<Base>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">{T.eyebrow}</p>
+        <h1>{S.fullName}</h1>
+        <p class="tag">{S.tagline}</p>
+        <p class="intro">{T.intro}</p>
+        <div class="cta">
+          <a class="btn primary" href={L('donanim/simulasyon/')}>{T.cta1}</a>
+          <a class="btn" href={L('temeller/kubit/')}>{T.cta2}</a>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 400 400">
+          <defs>
+            <radialGradient id="hg" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#7c8cff" stop-opacity=".35" /><stop offset="1" stop-color="#1b2250" stop-opacity=".1" /></radialGradient>
+            <radialGradient id="tip" r="50%"><stop offset="0" stop-color="#ffffff" /><stop offset=".3" stop-color="#35e8ff" /><stop offset="1" stop-color="#35e8ff" stop-opacity="0" /></radialGradient>
+          </defs>
+          <circle cx="200" cy="200" r="150" fill="url(#hg)" stroke="rgba(160,180,255,.45)" />
+          <ellipse cx="200" cy="200" rx="150" ry="48" fill="none" stroke="rgba(160,180,255,.5)" />
+          <ellipse cx="200" cy="200" rx="48" ry="150" fill="none" stroke="rgba(160,180,255,.18)" />
+          <line x1="200" y1="40" x2="200" y2="360" stroke="rgba(160,180,255,.25)" />
+          <g class="spin">
+            <line x1="200" y1="200" x2="300" y2="105" stroke="#9b7bff" stroke-width="5" stroke-linecap="round" />
+            <circle cx="300" cy="105" r="26" fill="url(#tip)" />
+          </g>
+          <text x="200" y="28" fill="#8fc4ff" font-family="monospace" font-size="18" text-anchor="middle">|0⟩</text>
+          <text x="200" y="388" fill="#ffb07a" font-family="monospace" font-size="18" text-anchor="middle">|1⟩</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap" id={lang === 'en' ? 'where-to-start' : 'nereden-baslamali'}>
+    <h2 class="sec">{ROUTES.title}</h2>
+    <p class="muted routes-lede">{ROUTES.lede}</p>
+    <div class="routes">
+      {ROUTES.items.map((r) => (
+        <div class="route">
+          <p class="route-tag">{r.tag}</p>
+          <h3>{r.h}</h3>
+          <p>{r.p}</p>
+          <div class="route-links">{r.links.map(([t, href]) => <a href={href}>{t} →</a>)}</div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="wrap">
+    <h2 class="sec">{T.whatTitle}</h2>
+    <div class="cards">
+      {cards.map((c) => (
+        <a class={`card ${c.feature ? 'feature' : ''}`} href={L(c.href)}>
+          <p class="eyebrow">{c.d[0]}{c.n ? ` · ${c.n} ${T.lessons}` : ''}</p>
+          <h3>{c.d[1]}</h3>
+          <p>{c.d[2]}</p>
+          <span class="go">{c.d[3]}</span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="wrap" id={lang === 'en' ? 'case-studies' : 'vaka-calismalari'}>
+    <h2 class="sec">{T.exploreTitle}</h2>
+    <p class="muted routes-lede">{T.exploreLede}</p>
+    <div class="explore-grid">
+      <a class="card showcase" href={u(`kesif/triptofan-super-isima.html?back=${lang}`)}>
+        <p class="eyebrow">{T.trp[0]}</p>
+        <h3>{T.trp[1]}</h3>
+        <p>{T.trp[2]}</p>
+        <span class="go">{T.trp[3]}</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <h2 class="sec">{T.howTitle}</h2>
+    <div class="principles">
+      {T.how.map(([h, p]) => <div><h3>{h}</h3><p>{p}</p></div>)}
+    </div>
+  </section>
+
+  <section class="wrap">
+    <h2 class="sec">{T.nextTitle}</h2>
+    <div class="road">
+      <div><p class="eyebrow">{T.next[0]}</p><ul>{(T.next[1] as string[]).map((x) => <li>{x}</li>)}</ul></div>
+    </div>
+    <p class="muted status">{S.reviewStatus}. {T.status}</p>
+  </section>
+
+  <style>
+    .routes-lede { margin: -0.4rem 0 1rem; max-width: 68ch; }
+    .routes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 860px) { .routes { grid-template-columns: 1fr; } }
+    .route { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; transition: border-color .18s, transform .18s; }
+    .route:hover { border-color: color-mix(in srgb, var(--accent-2) 55%, transparent); transform: translateY(-2px); }
+    .route-tag { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-2); font-weight: 600; margin: 0; }
+    .route h3 { font-family: var(--display); font-size: 18px; margin: 0; }
+    .route p { font-size: 14px; line-height: 1.55; color: var(--soft); margin: 0; }
+    .route > p:not(.route-tag) { flex: 1; }
+    .route-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .route-links a { font-size: 13px; padding: 6px 11px; border-radius: 999px; background: var(--bg-2); border: 1px solid var(--line); color: var(--text); text-decoration: none; }
+    .route-links a:hover { border-color: var(--accent); }
+    .hero { padding: 4.5rem 0 3rem; background: radial-gradient(900px 400px at 75% 30%, rgba(108,77,255,.18), transparent 70%), radial-gradient(700px 400px at 10% 90%, rgba(53,232,255,.08), transparent 70%); border-bottom: 1px solid var(--line); }
+    .hero-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 2rem; align-items: center; }
+    .hero-grid > * { min-width: 0; }
+    .hero-art svg { width: 100%; height: auto; display: block; }
+    @media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } .hero-art { max-width: 280px; margin: 0 auto; } }
+    .hero h1 { font-size: clamp(2.3rem, 5vw, 3.6rem); }
+    .tag { font-family: var(--display); font-size: 1.35rem; color: #c9b9ff; margin-bottom: 1.2rem; }
+    .intro { font-size: 1.08rem; color: var(--soft); max-width: 58ch; }
+    .cta { display: flex; gap: 0.8rem; flex-wrap: wrap; margin-top: 1.6rem; }
+    .spin { transform-origin: 200px 200px; animation: prec 14s linear infinite; }
+    @keyframes prec { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+    .sec { margin-top: 3.5rem; }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+    .cards .feature { grid-row: span 2; }
+    @media (max-width: 900px) { .cards { grid-template-columns: 1fr 1fr; } .cards .feature { grid-row: auto; grid-column: 1 / -1; } }
+    @media (max-width: 600px) { .cards { grid-template-columns: 1fr; } }
+    .card { display: flex; flex-direction: column; padding: 1.4rem 1.4rem 1.2rem; border-radius: 18px; background: var(--bg-2); border: 1px solid var(--line); color: var(--text); text-decoration: none; transition: border-color .15s, transform .15s; }
+    .card:hover { border-color: rgba(155,123,255,.7); transform: translateY(-2px); color: var(--text); }
+    .card h3 { margin: 0 0 0.6rem; font-size: 1.25rem; }
+    .card p { color: var(--soft); font-size: 0.96rem; }
+    .card .go { margin-top: auto; color: var(--accent-2); font-weight: 600; font-size: 0.93rem; }
+    .feature { background: linear-gradient(160deg, #2b1e66, #151a3a 70%); border-color: rgba(155,123,255,.45); }
+    .feature h3 { font-size: 1.5rem; }
+    .explore-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+    .showcase { background: linear-gradient(135deg, rgba(125,92,255,.18), rgba(53,232,255,.09) 55%, var(--bg-2)); border-color: rgba(53,232,255,.35); }
+    .showcase h3 { font-size: 1.4rem; }
+    .principles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+    @media (max-width: 900px) { .principles { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 560px) { .principles { grid-template-columns: 1fr; } }
+    .principles > div { padding: 1.1rem 1.2rem; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.02); }
+    .principles h3 { margin: 0 0 0.4rem; font-size: 1.05rem; color: #d9ccff; }
+    .principles p { font-size: 0.93rem; color: var(--soft); margin: 0; }
+    .road > div { padding: 1.1rem 1.3rem; border: 1px dashed rgba(155,123,255,.4); border-radius: 14px; }
+    .road ul { margin: 0; color: var(--soft); font-size: 0.95rem; }
+    .status { margin-top: 1.5rem; font-size: 0.9rem; }
+  </style>
+</Base>

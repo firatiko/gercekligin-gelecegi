@@ -1,0 +1,91 @@
+---
+layout: ../../layouts/Lesson.astro
+title: Faz kestirimi ve Shor algoritması
+description: Bir kuantum kapısının gizli fazını sayma kübitlerine okutan faz kestirimi, Shor algoritmasının motorudur. Önce fazı ölç, sonra bir sayıyı çarpanlarına ayır.
+module: Algoritmalar
+moduleHref: algoritmalar/
+step: Ders 4 / 6
+prev: { href: algoritmalar/qft/, title: Kuantum Fourier dönüşümü }
+next: { href: algoritmalar/varyasyonel/, title: "Varyasyonel algoritmalar: VQE ve QAOA" }
+notebook: 08-phase-estimation-shor.ipynb
+updated: 1 Aralık 2026
+---
+import QPELab from '../../components/labs/QPELab.astro';
+import ShorDemo from '../../components/labs/ShorDemo.astro';
+import Box from '../../components/Box.astro';
+import Sources from '../../components/Sources.astro';
+import Quiz from '../../components/Quiz.astro';
+
+## Gizli bir faz
+
+Bir kuantum kapısı U'nun bir **özdurumu** <span class="ket">|u⟩</span> vardır: U bu durumu değiştirmez, sadece bir fazla çarpar.
+
+<div class="math">U |u⟩ = e<sup>2πi·φ</sup> |u⟩ &nbsp;&nbsp; (0 ≤ φ &lt; 1)</div>
+
+φ'yi öğrenmek istiyoruz. Durumu ölçmek işe yaramaz, çünkü global faz ölçülemez. Ama faz geri tepmesini hatırla: U'yu **kontrollü** olarak uygularsak, faz kontrol kübitine geçer ve artık göreli bir faz olur.
+
+## Faz kestirimi algoritması
+
+1. t tane **sayma kübitini** H ile eşit süperpozisyona al. Hedef yazmaç <span class="ket">|u⟩</span>.
+2. j. sayma kübitini kontrol olarak kullanıp U'yu <span class="ket">2<sup>j</sup></span> kez uygula. j. kübit <span class="ket">2<sup>j</sup>·φ</span> tur kadar faz toplar.
+3. Sayma yazmacının durumu artık <span class="ket">Σ<sub>x</sub> e<sup>2πi·φ·x</sup> |x⟩</span>: bu, bir önceki dersteki QFT çıktısının ta kendisi.
+4. **Ters QFT** uygula ve ölç. Sayma kaydı Qiskit sırasıyla okunur: j. kübit 2ʲ basamağıdır ve U'yu 2ʲ kez uygulayan kapının kontrolüdür (bir önceki dersteki kübit sırası kutusuna bak). Sonuç y ≈ <span class="ket">φ · 2<sup>t</sup></span>.
+
+φ, t bitle tam yazılabiliyorsa sonuç kesindir. Yazılamıyorsa en yakın t bitlik değeri bulma olasılığı en az <span class="ket">4/π² ≈ %40,5</span>'tir ve dağılım bu değerin çevresinde toplanır.
+
+<QPELab />
+
+Burada U, faz kapısı <span class="ket">P(2πφ)</span>, özdurumu da <span class="ket">|1⟩</span>. φ = 5/16'yı t = 4 ile dene: sonuç kesin olarak y = 5. Sonra φ = 1/3'ü dene: 1/3 ikili sistemde sonlu yazılamaz, olasılık 5 ve 6 çevresine yayılır. t'yi 8'e çıkarınca tepe y = 85'e (85/256 ≈ 0,332) doğru sivrileşir.
+
+## Shor algoritması: periyot bulma = faz kestirimi
+
+Bir N sayısını çarpanlarına ayırmak için Shor'un fikri, bir sayının modüler kuvvetlerindeki **periyodu** bulmaktır: <span class="ket">a<sup>x</sup> mod N</span> dizisi r adımda bir kendini tekrar eder. Bu periyot r'yi bulmak için şu kapıyı tanımlarız:
+
+<div class="math">U<sub>a</sub> |y⟩ = |a·y mod N⟩</div>
+
+U<sub>a</sub>'yı r kez uygulamak başa döndürür, bu yüzden özdeğerleri <span class="ket">e<sup>2πi·s/r</sup></span> biçimindedir (s = 0, 1, …, r−1). Faz kestirimi bize s/r'nin bir yaklaşığını verir. Sürekli kesirler yöntemi bu kesirden r'yi çıkarır. r çiftse, <span class="ket">ebob(a<sup>r/2</sup> ± 1, N)</span> çoğunlukla N'nin bir çarpanıdır.
+
+Aşağıdaki laboratuvar, Kuantum ve Kripto dersindekiyle aynı: sayma yazmacının dağılımındaki tepeler <span class="ket">Q·s/r</span> konumlarında.
+
+<ShorDemo />
+
+<Box kind="guven" title="Gerçek donanımda Shor nerede?">
+  <p>Bugüne kadar gerçek kuantum donanımında Shor algoritmasıyla çarpanlarına ayrılan sayılar 15 ve 21 gibi çok küçük sayılardır. Bu deneylerin bir kısmı, devreyi cevabı önceden bilerek sadeleştirdi. 2013'te yayımlanan bir makale bu yaklaşımın aslında algoritmanın gücünü göstermediğini, böyle "sadeleştirilmiş" bir devreyle her sayının çarpanlarına ayrılabileceğini gösterdi. Kriptografik olarak anlamlı sayılar için gereken kaynak tahminlerini <a href="../../kripto/">Kuantum ve Kripto</a> dersinde bulabilirsin.</p>
+</Box>
+
+## Qiskit ile dene
+
+```python
+import numpy as np
+from qiskit import QuantumCircuit
+from qiskit.circuit.library import QFTGate
+from qiskit.quantum_info import Statevector
+
+t, phi = 4, 5 / 16
+qc = QuantumCircuit(t + 1)
+qc.x(t)                                   # özdurum |1⟩
+qc.h(range(t))
+for j in range(t):                        # kontrollü U^(2^j), U = P(2πφ)
+    qc.cp(2 * np.pi * phi * 2**j, j, t)
+qc.append(QFTGate(t).inverse(), range(t))
+
+p = Statevector(qc).probabilities(list(range(t)))
+print(int(np.argmax(p)), round(p.max(), 6))   # 5 1.0  →  φ = 5/16
+```
+
+<Box kind="basit">
+  <ul>
+    <li>Faz kestirimi laboratuvarında U tek kübitlik bir faz kapısı. Shor algoritmasında U, modüler çarpma yapan büyük bir devredir; asıl maliyet bu devrenin kurulmasındadır.</li>
+    <li>Shor laboratuvarı, ölçüm dağılımını kesin formülle hesaplıyor (Qiskit ile test edildi) ve periyodu çizerken klasik olarak bilinen r'yi kullanıyor. Gerçek kuantum bilgisayar r'yi bilmez; sadece tek tek ölçümler yapar.</li>
+  </ul>
+</Box>
+
+<Quiz id="qpe" />
+
+<Sources items={[
+  { text: 'A. Yu. Kitaev, "Quantum measurements and the Abelian stabilizer problem" (1995)', href: 'https://arxiv.org/abs/quant-ph/9511026' },
+  { text: 'R. Cleve, A. Ekert, C. Macchiavello, M. Mosca, "Quantum algorithms revisited", Proc. R. Soc. Lond. A 454, 339–354 (1998)', href: 'https://arxiv.org/abs/quant-ph/9708016' },
+  { text: 'P. W. Shor, "Polynomial-time algorithms for prime factorization and discrete logarithms on a quantum computer", SIAM Journal on Computing 26(5), 1484–1509 (1997)', href: 'https://arxiv.org/abs/quant-ph/9508027' },
+  { text: 'J. A. Smolin, G. Smith, A. Vargo, "Oversimplifying quantum factoring", Nature 499, 163–165 (2013)', href: 'https://doi.org/10.1038/nature12290' },
+  { text: 'M. A. Nielsen, I. L. Chuang, Quantum Computation and Quantum Information, Cambridge University Press (2010)', href: 'https://doi.org/10.1017/CBO9780511976667', note: 'Bölüm 5.2 (faz kestirimi), 5.3 (mertebe bulma ve çarpanlara ayırma)' },
+]} />

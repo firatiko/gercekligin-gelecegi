@@ -1,0 +1,105 @@
+---
+import '../styles/global.css';
+import { SITE, NAV, site } from '../site.config';
+import { u } from '../lib/url';
+import { getLang, altPath, localPath, UI } from '../lib/i18n';
+
+interface Props { title?: string; description?: string; wide?: boolean }
+const lang = getLang(Astro.url);
+const S = site(lang), t = UI[lang];
+const { title, description = S.description } = Astro.props;
+const pageTitle = title ? `${title} · ${S.name}` : `${S.fullName} · ${S.tagline}`;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const path = Astro.url.pathname.slice(base.length).replace(/^\//, '');
+const nav = NAV.map((n) => ({ href: localPath(n.href, lang), label: n[lang] }));
+const isActive = (href: string) => path.startsWith(href);
+const other = altPath(path, lang);
+const homeHref = lang === 'en' ? 'en/' : '';
+/** Arama motorları ve sosyal medya önizlemeleri için mutlak adresler (yayındaki site) */
+const abs = (p: string) => SITE.url + p;
+const trPath = lang === 'tr' ? path : other;
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{pageTitle}</title>
+  <meta name="description" content={description} />
+  <meta property="og:title" content={pageTitle} />
+  <meta property="og:description" content={description} />
+  <meta name="theme-color" content="#070a14" />
+  <link rel="icon" href={u('favicon.svg')} type="image/svg+xml" />
+  <link rel="canonical" href={abs(path)} />
+  <link rel="alternate" hreflang={lang} href={abs(path)} />
+  <link rel="alternate" hreflang={lang === 'tr' ? 'en' : 'tr'} href={abs(other)} />
+  <link rel="alternate" hreflang="x-default" href={abs(trPath)} />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content={abs(path)} />
+  <meta property="og:image" content={abs('og.png')} />
+  <meta property="og:locale" content={lang === 'tr' ? 'tr_TR' : 'en_US'} />
+  <meta name="twitter:card" content="summary_large_image" />
+</head>
+<body>
+  <a class="skip" href="#icerik">{t.skip}</a>
+  <header class="site-header">
+    <div class="wrap bar-row">
+      <a class="brand" href={u(homeHref)} aria-label={`${S.fullName} · ${t.home}`}>
+        <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="2" opacity="0.55" />
+          <ellipse cx="20" cy="20" rx="16" ry="5.5" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.35" />
+          <line x1="20" y1="20" x2="29" y2="9" stroke="#9b7bff" stroke-width="2.6" stroke-linecap="round" />
+          <circle cx="29" cy="9" r="3" fill="#35e8ff" />
+        </svg>
+        <span>{S.name}</span>
+      </a>
+      <nav aria-label={t.menu}>
+        <ul>
+          {nav.map((n) => <li><a href={u(n.href)} aria-current={isActive(n.href) ? 'page' : undefined}>{n.label}</a></li>)}
+          <li><a class="lang" href={u(other)} hreflang={lang === 'tr' ? 'en' : 'tr'} title={t.langSwitchTitle}>{t.langSwitch}</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="icerik">
+    <slot />
+  </main>
+  <footer class="site-footer">
+    <div class="wrap foot-grid">
+      <div>
+        <strong>{S.fullName}</strong>
+        <p class="muted">{S.tagline}</p>
+        <p class="muted small">{S.reviewStatus}</p>
+      </div>
+      <div>
+        <p class="small">{t.reportTitle}</p>
+        <a class="btn small" href={SITE.issueForm(SITE.url + path)} rel="noopener" target="_blank">{t.report}</a>
+      </div>
+      <div class="small muted">
+        <p>{t.license}</p>
+        <p>{t.simNote}</p>
+      </div>
+    </div>
+  </footer>
+  <style>
+    .skip { position: absolute; left: -999px; top: 0; background: var(--accent); color: #000; padding: 0.5rem 1rem; z-index: 99; }
+    .skip:focus { left: 1rem; }
+    .site-header { position: sticky; top: 0; z-index: 20; background: rgba(7,10,20,0.82); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+    .bar-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 64px; }
+    .brand { display: flex; align-items: center; gap: 0.6rem; color: var(--text); text-decoration: none; font-family: var(--display); font-weight: 700; font-size: 1.05rem; white-space: nowrap; }
+    .mark { width: 30px; height: 30px; color: var(--soft); }
+    nav { min-width: 0; flex: 1; display: flex; justify-content: flex-end; }
+    nav ul { display: flex; gap: 0.2rem; list-style: none; margin: 0; padding: 0; overflow-x: auto; }
+    nav a { display: block; padding: 0.4rem 0.75rem; border-radius: 8px; color: var(--soft); text-decoration: none; font-size: 0.93rem; white-space: nowrap; }
+    nav a:hover { background: rgba(255,255,255,0.06); color: var(--text); }
+    nav a[aria-current='page'] { color: var(--text); background: rgba(155,123,255,0.18); }
+    nav a.lang { border: 1px solid var(--line); margin-left: 0.3rem; color: var(--accent-2); }
+    @media (max-width: 820px) { .brand span { display: none; } }
+    @media (max-width: 560px) { nav a { padding: 0.35rem 0.5rem; font-size: 0.84rem; } .bar-row { gap: 0.4rem; } nav ul { mask-image: linear-gradient(90deg, #000 85%, transparent); } }
+    .site-footer { border-top: 1px solid var(--line); margin-top: 5rem; padding: 2.5rem 0 3rem; background: var(--bg-2); }
+    .foot-grid { display: grid; grid-template-columns: 1.1fr 1.2fr 1fr; gap: 2rem; }
+    @media (max-width: 820px) { .foot-grid { grid-template-columns: 1fr; } }
+    .small { font-size: 0.88rem; }
+  </style>
+</body>
+</html>

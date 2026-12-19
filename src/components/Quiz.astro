@@ -1,0 +1,130 @@
+---
+/**
+ * "Kavram kontrolü": dersin sonunda 3 kısa soru.
+ * - Şıklar derlemede döndürülür ve sayfa açılınca karıştırılır (doğru cevabın yeri tahmin edilemez).
+ * - Her soruda sadece ilk cevap sayılır; cevap verildikten sonra şıklar kilitlenir.
+ * - Cevaplar tarayıcıda (localStorage) saklanır; "Sıfırla" hepsini temizler.
+ */
+import { QUIZZES } from '../data/quizzes';
+import { getLang } from '../lib/i18n';
+
+interface Props { id: string }
+const { id } = Astro.props;
+const lang = getLang(Astro.url);
+const set = QUIZZES[id]?.[lang];
+if (!set) throw new Error(`Quiz bulunamadı: ${id} (${lang})`);
+
+const T = {
+  tr: { title: 'Kavram kontrolü', correct: 'doğru', reset: 'Sıfırla', hint: 'Her soruda ilk cevabın sayılır; cevapladıktan sonra açıklamayı okuyabilirsin.' },
+  en: { title: 'Concept check', correct: 'correct', reset: 'Reset', hint: 'Only your first answer to each question counts; the explanation appears after you answer.' },
+}[lang];
+
+// Derleme anındaki sıra: doğru cevap (indeks 0) her soruda farklı bir yere döner
+let h = 0;
+for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+const order = (i: number, n: number) => Array.from({ length: n }, (_, k) => (k + n - ((h + i) % n)) % n);
+---
+<section class="quiz" data-quiz={id} data-lang={lang} aria-labelledby={`quiz-${id}`}>
+  <div class="quiz-top">
+    <h2 id={`quiz-${id}`}>{T.title}</h2>
+    <div class="quiz-meta">
+      <span data-score data-total={set.length} data-word={T.correct}>0 / {set.length} {T.correct}</span>
+      <button type="button" class="quiz-reset" data-quiz-reset>{T.reset}</button>
+    </div>
+  </div>
+  <p class="quiz-hint">{T.hint}</p>
+  {set.map((q, i) => (
+    <div class="q-item" data-q={i}>
+      <p class="q-prompt">{i + 1}. {q.q}</p>
+      <div class="q-opts" role="group" aria-label={`${i + 1}`}>
+        {order(i, q.options.length).map((j) => (
+          <button type="button" class="q-btn" data-o={j} aria-pressed="false">{q.options[j]}</button>
+        ))}
+      </div>
+      <p class="q-fb" data-explain={q.explain} aria-live="polite"></p>
+    </div>
+  ))}
+</section>
+
+<style>
+  .quiz { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; margin: 28px 0; }
+  .quiz-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .quiz-top h2 { margin: 0 !important; font-size: 20px !important; border: none !important; padding: 0 !important; }
+  .quiz-meta { display: flex; align-items: center; gap: 10px; font-size: 13px; font-family: var(--mono); color: var(--soft); }
+  .quiz-reset { background: var(--bg-2); border: 1px solid var(--line); color: var(--soft); border-radius: 8px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+  .quiz-reset:hover { border-color: var(--accent-2); color: var(--text); }
+  .quiz-hint { font-size: 13px; color: var(--muted); margin: 6px 0 10px; }
+  .q-item { padding: 14px 0; border-top: 1px solid var(--line); }
+  .q-item:first-of-type { border-top: none; padding-top: 4px; }
+  .q-prompt { font-weight: 600; color: var(--text); margin: 0 0 10px; font-size: 15px; line-height: 1.5; }
+  .q-opts { display: grid; gap: 8px; }
+  .q-btn { text-align: left; width: 100%; padding: 10px 13px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-2); color: var(--soft); font: inherit; font-size: 14px; line-height: 1.45; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
+  .q-btn:hover:not(:disabled) { border-color: var(--accent-2); color: var(--text); }
+  .q-btn:disabled { cursor: default; }
+  .q-btn.is-correct { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--bg-2)); color: var(--text); }
+  .q-btn.is-wrong { border-color: #ff5c7a; background: color-mix(in srgb, #ff5c7a 14%, var(--bg-2)); color: var(--text); }
+  .q-fb { margin: 9px 0 0; font-size: 13.5px; line-height: 1.5; padding: 9px 12px; border-radius: 8px; background: var(--bg); border-left: 3px solid var(--accent-2); color: var(--soft); }
+  .q-fb:empty { display: none; }
+  .q-fb.ok { border-left-color: var(--ok); }
+  .q-fb.bad { border-left-color: #ff5c7a; }
+</style>
+
+<script>
+  const PRE = { tr: { ok: 'Doğru. ', bad: 'Doğru cevap işaretlendi. ' }, en: { ok: 'Correct. ', bad: 'The correct answer is marked. ' } };
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-quiz]')) {
+    const lang = root.dataset.lang === 'en' ? 'en' : 'tr';
+    const key = `gg-quiz:v2:${lang}:${root.dataset.quiz}`;
+    const scoreEl = root.querySelector<HTMLElement>('[data-score]')!;
+    let saved: Record<string, number> = {};
+    try { saved = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch { saved = {}; }
+    const store = () => { try { localStorage.setItem(key, JSON.stringify(saved)); } catch { /* gizli sekme vb. */ } };
+
+    // Şıkları karıştır (Fisher–Yates); data-o orijinal indeksi korur, doğru cevap her zaman data-o="0"
+    const shuffle = () => {
+      for (const box of root.querySelectorAll<HTMLElement>('.q-opts')) {
+        const btns = [...box.children];
+        for (let i = btns.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [btns[i], btns[j]] = [btns[j], btns[i]]; }
+        btns.forEach((b) => box.appendChild(b));
+      }
+    };
+
+    const render = () => {
+      let n = 0;
+      for (const item of root.querySelectorAll<HTMLElement>('.q-item')) {
+        const qi = item.dataset.q!, pick = qi in saved ? saved[qi] : null;
+        const fb = item.querySelector<HTMLElement>('.q-fb')!;
+        for (const b of item.querySelectorAll<HTMLButtonElement>('.q-btn')) {
+          const o = +b.dataset.o!;
+          b.classList.toggle('is-correct', pick !== null && o === 0);
+          b.classList.toggle('is-wrong', pick !== null && o === pick && o !== 0);
+          b.disabled = pick !== null;
+          b.setAttribute('aria-pressed', String(pick === o));
+        }
+        if (pick === null) { fb.textContent = ''; fb.className = 'q-fb'; continue; }
+        const ok = pick === 0;
+        if (ok) n++;
+        fb.textContent = (ok ? PRE[lang].ok : PRE[lang].bad) + fb.dataset.explain;
+        fb.className = 'q-fb ' + (ok ? 'ok' : 'bad');
+      }
+      scoreEl.textContent = `${n} / ${scoreEl.dataset.total} ${scoreEl.dataset.word}`;
+    };
+
+    root.addEventListener('click', (e) => {
+      const btn = (e.target as Element).closest<HTMLButtonElement>('.q-btn');
+      if (btn) {
+        const qi = btn.closest<HTMLElement>('.q-item')!.dataset.q!;
+        if (qi in saved) return;                  // sadece ilk cevap sayılır
+        saved[qi] = +btn.dataset.o!;
+        store(); render();
+        return;
+      }
+      if ((e.target as Element).closest('[data-quiz-reset]')) {
+        saved = {};
+        try { localStorage.removeItem(key); } catch { /* yok say */ }
+        shuffle(); render();
+      }
+    });
+    shuffle(); render();
+  }
+</script>

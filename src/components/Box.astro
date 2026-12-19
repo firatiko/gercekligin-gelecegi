@@ -1,0 +1,30 @@
+---
+/**
+ * Bilgi kutuları.
+ *  kind="basit"  → Basitleştirmeler: simülasyon/anlatım gerçeğe göre neyi basitleştiriyor
+ *  kind="not"    → Ek not
+ *  kind="dikkat" → Sık yapılan yanlış anlama
+ *  kind="guven"  → Güven düzeyi: kesin bilgi mi, aktif araştırma mı
+ */
+import { getLang, UI } from '../lib/i18n';
+interface Props { kind?: 'basit' | 'not' | 'dikkat' | 'guven'; title?: string }
+const { kind = 'not', title } = Astro.props;
+const defaults = UI[getLang(Astro.url)].boxes;
+---
+<aside class={`box ${kind}`}>
+  <p class="box-title">{title ?? defaults[kind]}</p>
+  <div class="box-body"><slot /></div>
+</aside>
+<style>
+  .box { border: 1px solid var(--line); border-left-width: 4px; border-radius: 12px; padding: 0.9rem 1.1rem 0.2rem; margin: 1.4rem 0 1.8rem; background: rgba(255,255,255,0.025); }
+  .box-title { font-weight: 700; font-family: var(--display); margin: 0 0 0.4rem; font-size: 0.95rem; }
+  .box-body { font-size: 0.95rem; color: var(--soft); }
+  .basit { border-left-color: var(--warn); }
+  .basit .box-title { color: var(--warn); }
+  .not { border-left-color: var(--accent-2); }
+  .not .box-title { color: var(--accent-2); }
+  .dikkat { border-left-color: #ff6b8a; }
+  .dikkat .box-title { color: #ff8fa6; }
+  .guven { border-left-color: var(--accent); }
+  .guven .box-title { color: var(--accent); }
+</style>

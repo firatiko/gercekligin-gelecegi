@@ -1,0 +1,58 @@
+---
+import Base from './Base.astro';
+import Notebook from '../components/Notebook.astro';
+import { u } from '../lib/url';
+import { getLang, UI } from '../lib/i18n';
+
+/**
+ * Ders düzeni. MDX sayfalarında `layout:` ile kullanılır; frontmatter alanları:
+ *   title, description, module ("Temeller" …), moduleHref ("temeller/"),
+ *   step (ör. "Ders 1 / 4"), prev {href,title}, next {href,title}, updated
+ */
+const { frontmatter = {} } = Astro.props as any;
+const fm = { ...frontmatter, ...Astro.props };
+const lang = getLang(Astro.url), t = UI[lang];
+const homeHref = lang === 'en' ? 'en/' : '';
+---
+<Base title={fm.title} description={fm.description}>
+  <article class="wrap lesson">
+    <nav class="crumbs" aria-label={t.crumbs}>
+      <a href={u(homeHref)}>{t.home}</a> <span>›</span>
+      {fm.moduleHref && <><a href={u(fm.moduleHref)}>{fm.module}</a> <span>›</span></>}
+      <span aria-current="page">{fm.title}</span>
+    </nav>
+    <header class="lesson-head">
+      {fm.step && <p class="eyebrow">{fm.module} · {fm.step}</p>}
+      <h1>{fm.title}</h1>
+      {fm.description && <p class="lede">{fm.description}</p>}
+    </header>
+    <div class="prose">
+      <slot />
+      {fm.notebook && <Notebook file={fm.notebook} />}
+    </div>
+    {(fm.prev || fm.next) && (
+      <nav class="pager" aria-label={t.pager}>
+        {fm.prev ? <a class="pg prev" href={u(fm.prev.href)}><span>{t.prev}</span><strong>{fm.prev.title}</strong></a> : <span />}
+        {fm.next ? <a class="pg next" href={u(fm.next.href)}><span>{t.next}</span><strong>{fm.next.title}</strong></a> : <span />}
+      </nav>
+    )}
+    {fm.updated && <p class="updated muted">{t.updated}: {fm.updated}</p>}
+  </article>
+  <style>
+    .lesson { padding-top: 1.6rem; }
+    .crumbs { font-size: 0.85rem; color: var(--muted); margin-bottom: 1.4rem; }
+    .crumbs a { color: var(--muted); text-decoration: none; }
+    .crumbs a:hover { color: var(--text); }
+    .crumbs span { margin: 0 0.25rem; }
+    .lesson-head { max-width: var(--read); margin-bottom: 2rem; }
+    .lede { font-size: 1.2rem; color: var(--soft); line-height: 1.6; }
+    .prose { max-width: var(--read); }
+    .prose :global(.lab), .prose :global(.wide) { max-width: none; width: min(var(--max) - 2.8rem, 100vw - 2.8rem); }
+    .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 3.5rem; max-width: var(--read); }
+    .pg { display: flex; flex-direction: column; gap: 0.2rem; padding: 1rem 1.2rem; border: 1px solid var(--line); border-radius: var(--radius); text-decoration: none; color: var(--text); background: var(--bg-2); }
+    .pg:hover { border-color: rgba(155,123,255,0.6); color: var(--text); }
+    .pg span { font-size: 0.8rem; color: var(--muted); }
+    .pg.next { text-align: right; }
+    .updated { font-size: 0.82rem; margin-top: 2rem; }
+  </style>
+</Base>

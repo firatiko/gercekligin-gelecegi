@@ -1,0 +1,143 @@
+---
+/** Lazer kontrol laboratuvarı: Rabi salınımı (rezonans sapması Δ ile) ve Ramsey girişimi (T2* ile). */
+import { getLang } from '../../lib/i18n';
+const lang = getLang(Astro.url);
+const T = {
+  tr: {
+    title: 'Rabi salınımı ve Ramsey girişimi simülatörü',
+    mRabi: 'Rabi salınımı (kapı darbesi)', mRamsey: 'Ramsey girişimi (T₂* ölçümü)',
+    omega: 'Rabi frekansı (Ω / 2π)', det: 'Rezonans sapması (Δ / 2π)',
+    tPulse: 'Darbe / bekleme süresi (t)', t2s: 'Ramsey eşevrelilik (T₂*)',
+    piHalf: 'π/2 darbesi (Hadamard benzeri)', piFull: 'π darbesi (X kapısı)',
+    p1: 'P(|1⟩) uyarılma', weff: 'Genelleştirilmiş Ω_eff', maxAmp: 'Maksimum genlik',
+    noFringe: 'Δ = 0: bekleme sırasında faz birikmez, bu yüzden saçak oluşmaz; yalnızca T₂* sönümü görünür. Saçak için Δ ≠ 0 seç.',
+    ramseyNote: 'Ramsey modunda π/2 darbeleri anlık kabul edilir; Ω yalnızca Rabi modunu etkiler.',
+  },
+  en: {
+    title: 'Rabi oscillation & Ramsey interferometry simulator',
+    mRabi: 'Rabi oscillation (gate pulse)', mRamsey: 'Ramsey fringes (T₂* measurement)',
+    omega: 'Rabi frequency (Ω / 2π)', det: 'Laser detuning (Δ / 2π)',
+    tPulse: 'Pulse / wait time (t)', t2s: 'Ramsey coherence (T₂*)',
+    piHalf: 'π/2 pulse (superposition)', piFull: 'π pulse (X gate)',
+    p1: 'P(|1⟩) excitation', weff: 'Generalized Ω_eff', maxAmp: 'Max contrast',
+    noFringe: 'Δ = 0: no phase builds up during the wait, so there are no fringes; only the T₂* decay is visible. Pick Δ ≠ 0 to see fringes.',
+    ramseyNote: 'In Ramsey mode the π/2 pulses are treated as instantaneous; Ω only affects Rabi mode.',
+  },
+}[lang];
+---
+<div class="lab" data-lab="laser" data-lang={lang}>
+  <div class="lab-head"><span class="lab-title">{T.title}</span></div>
+  <div class="lrow">
+    <button type="button" class="lbtn active" data-mode="rabi">{T.mRabi}</button>
+    <button type="button" class="lbtn" data-mode="ramsey">{T.mRamsey}</button>
+    <button type="button" class="lbtn" data-snap="pi2">{T.piHalf}</button>
+    <button type="button" class="lbtn" data-snap="pi">{T.piFull}</button>
+  </div>
+  <div class="lgrid">
+    <label class="lctrl" data-w-wrap><span>{T.omega} <b data-v="w"></b></span><input type="range" min="0.2" max="2.5" step="0.1" value="1.0" data-in="w" /></label>
+    <label class="lctrl"><span>{T.det} <b data-v="d"></b></span><input type="range" min="-2.0" max="2.0" step="0.1" value="0.0" data-in="d" /></label>
+    <label class="lctrl"><span>{T.tPulse} <b data-v="t"></b></span><input type="range" min="0" max="3.0" step="0.02" value="0.50" data-in="t" /></label>
+    <label class="lctrl" data-t2-wrap><span>{T.t2s} <b data-v="t2"></b></span><input type="range" min="0.4" max="5.0" step="0.1" value="1.8" data-in="t2" /></label>
+  </div>
+  <svg class="lsvg" data-svg viewBox="0 0 640 220"></svg>
+  <p class="lnote" data-note data-nofringe={T.noFringe} data-ramsey={T.ramseyNote}></p>
+  <div class="lmet">
+    <div><span>{T.p1}</span><b data-m="p1"></b></div>
+    <div><span>{T.weff}</span><b data-m="weff"></b></div>
+    <div><span>{T.maxAmp}</span><b data-m="amp"></b></div>
+  </div>
+</div>
+
+<style>
+  .lrow { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+  .lbtn { background: var(--bg-2); border: 1px solid var(--line); color: var(--soft); padding: 6px 11px; border-radius: 9px; font-size: 13px; cursor: pointer; }
+  .lbtn:hover, .lbtn.active { border-color: var(--accent-2); background: color-mix(in srgb, var(--accent-2) 15%, var(--bg-2)); color: var(--text); }
+  .lgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin-bottom: 12px; }
+  @media (max-width: 680px) { .lgrid { grid-template-columns: 1fr; } }
+  .lctrl { display: block; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--soft); }
+  .lctrl span { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .lctrl b { font-family: var(--mono); color: var(--text); }
+  .lctrl input { width: 100%; accent-color: var(--accent-2); }
+  .lsvg { width: 100%; max-width: 640px; height: auto; display: block; margin: 6px auto; }
+  .lmet { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+  .lmet > div { background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }
+  .lmet span { display: block; font-size: 11.5px; color: var(--muted); }
+  .lmet b { font: 700 17px var(--mono); color: var(--accent-2); }
+  .lnote { font-size: 12.5px; color: var(--muted); margin: 6px 0 10px; }
+</style>
+
+<script>
+  import { generalizedRabi, rabiP1, ramseyP1 } from '../../lib/laser';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-lab="laser"]')) {
+    let mode: 'rabi' | 'ramsey' = 'rabi';
+    const inp = (k: string) => root.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!;
+    const set = (sel: string, v: string) => (root.querySelector<HTMLElement>(sel)!.textContent = v);
+
+    const render = () => {
+      const fOmega = +inp('w').value, fDet = +inp('d').value, t = +inp('t').value, t2 = +inp('t2').value;
+      const omega = 2 * Math.PI * fOmega, det = 2 * Math.PI * fDet;
+      set('[data-v="w"]', `${fOmega.toFixed(1)} MHz`);
+      set('[data-v="d"]', `${fDet >= 0 ? '+' : ''}${fDet.toFixed(1)} MHz`);
+      set('[data-v="t"]', `${t.toFixed(2)} µs`);
+      set('[data-v="t2"]', `${t2.toFixed(1)} µs`);
+      root.querySelector<HTMLElement>('[data-t2-wrap]')!.style.opacity = mode === 'ramsey' ? '1' : '0.45';
+      root.querySelector<HTMLElement>('[data-w-wrap]')!.style.opacity = mode === 'rabi' ? '1' : '0.45';
+      const note = root.querySelector<HTMLElement>('[data-note]')!;
+      note.textContent = mode === 'ramsey' ? (fDet === 0 ? note.dataset.nofringe! : note.dataset.ramsey!) : '';
+      note.style.display = mode === 'ramsey' ? 'block' : 'none';
+
+      const W = 640, H = 220, pL = 46, pR = 18, pT = 16, pB = 30, pw = W - pL - pR, ph = H - pT - pB;
+      const xOf = (tv: number) => pL + (tv / 3.0) * pw;
+      const yOf = (pv: number) => pT + (1 - pv) * ph;
+      let out = '';
+      [0, 0.5, 1].forEach((v) => {
+        const y = yOf(v);
+        out += `<line x1="${pL}" y1="${y}" x2="${W - pR}" y2="${y}" stroke="rgba(140,170,255,0.16)"/><text x="${pL - 6}" y="${y + 4}" text-anchor="end" font-size="11" font-family="ui-monospace,monospace" fill="#9aa5c7">${v.toFixed(1)}</text>`;
+      });
+      const pts: string[] = [];
+      for (let i = 0; i <= 180; i++) {
+        const tv = (i / 180) * 3.0;
+        const pv = mode === 'rabi' ? rabiP1(tv, omega, det) : ramseyP1(tv, det, t2);
+        pts.push(`${xOf(tv).toFixed(1)},${yOf(pv).toFixed(1)}`);
+      }
+      out += `<polyline fill="none" stroke="#35e8ff" stroke-width="2.4" points="${pts.join(' ')}"/>`;
+      const curP = mode === 'rabi' ? rabiP1(t, omega, det) : ramseyP1(t, det, t2);
+      out += `<line x1="${xOf(t)}" y1="${pT}" x2="${xOf(t)}" y2="${H - pB}" stroke="#ffd27a" stroke-dasharray="4,3"/>`;
+      out += `<circle cx="${xOf(t).toFixed(1)}" cy="${yOf(curP).toFixed(1)}" r="5.5" fill="#ffd27a"/>`;
+      [0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0].forEach((v) => {
+        out += `<text x="${xOf(v)}" y="${H - 8}" text-anchor="middle" font-size="11" font-family="ui-monospace,monospace" fill="#9aa5c7">${v.toFixed(1)} µs</text>`;
+      });
+      root.querySelector<SVGSVGElement>('[data-svg]')!.innerHTML = out;
+
+      const wEff = generalizedRabi(fOmega, fDet);
+      const maxA = mode === 'rabi' ? (fOmega / wEff) ** 2 : Math.exp(-t / t2);
+      set('[data-m="p1"]', `${(curP * 100).toFixed(1)}%`);
+      set('[data-m="weff"]', `${wEff.toFixed(2)} MHz`);
+      set('[data-m="amp"]', `${(maxA * 100).toFixed(1)}%`);
+    };
+
+    root.querySelectorAll<HTMLElement>('[data-mode]').forEach((b) =>
+      b.addEventListener('click', () => {
+        root.querySelectorAll('[data-mode]').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active'); mode = b.dataset.mode as 'rabi' | 'ramsey';
+        if (mode === 'ramsey' && +inp('d').value === 0) inp('d').value = '0.8';
+        render();
+      })
+    );
+    root.querySelectorAll<HTMLElement>('[data-snap]').forEach((b) =>
+      b.addEventListener('click', () => {
+        mode = 'rabi';
+        root.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('active', x.getAttribute('data-mode') === 'rabi'));
+        inp('d').value = '0';
+        const fOmega = +inp('w').value;
+        // t_pi = 1 / (2 * fOmega), t_pi2 = 1 / (4 * fOmega)
+        const target = b.dataset.snap === 'pi' ? 1 / (2 * fOmega) : 1 / (4 * fOmega);
+        inp('t').value = Math.min(3, target).toFixed(2);
+        render();
+      })
+    );
+    root.querySelectorAll('input').forEach((i) => i.addEventListener('input', render));
+    render();
+  }
+</script>

@@ -1,0 +1,91 @@
+---
+layout: ../../../layouts/Lesson.astro
+title: "Phase estimation and Shor's algorithm"
+description: Phase estimation, which reads the hidden phase of a quantum gate into counting qubits, is the engine of Shor's algorithm. First measure a phase, then factor a number.
+module: Algorithms
+moduleHref: en/algorithms/
+step: Lesson 4 / 6
+prev: { href: en/algorithms/qft/, title: Quantum Fourier transform }
+next: { href: en/algorithms/variational/, title: "Variational algorithms: VQE and QAOA" }
+notebook: 08-phase-estimation-shor.ipynb
+updated: 1 December 2026
+---
+import QPELab from '../../../components/labs/QPELab.astro';
+import ShorDemo from '../../../components/labs/ShorDemo.astro';
+import Box from '../../../components/Box.astro';
+import Sources from '../../../components/Sources.astro';
+import Quiz from '../../../components/Quiz.astro';
+
+## A hidden phase
+
+A quantum gate U has **eigenstates** <span class="ket">|u⟩</span>: U does not change such a state, it only multiplies it by a phase.
+
+<div class="math">U |u⟩ = e<sup>2πi·φ</sup> |u⟩ &nbsp;&nbsp; (0 ≤ φ &lt; 1)</div>
+
+We want to learn φ. Measuring the state does not help, because a global phase cannot be measured. But remember phase kickback: if we apply U in **controlled** form, the phase moves to the control qubit and becomes a relative phase.
+
+## The phase estimation algorithm
+
+1. Put t **counting qubits** into an equal superposition with H. The target register is <span class="ket">|u⟩</span>.
+2. Using the j-th counting qubit as control, apply U <span class="ket">2<sup>j</sup></span> times. The j-th qubit collects a phase of <span class="ket">2<sup>j</sup>·φ</span> turns.
+3. The counting register is now in the state <span class="ket">Σ<sub>x</sub> e<sup>2πi·φ·x</sup> |x⟩</span>: exactly the QFT output of the previous lesson.
+4. Apply the **inverse QFT** and measure. The counting register is read in Qiskit order: qubit j is the 2ʲ digit and controls the gate that applies U 2ʲ times (see the qubit-order box in the previous lesson). The result is y ≈ <span class="ket">φ · 2<sup>t</sup></span>.
+
+If φ can be written exactly with t bits the result is certain. If not, the probability of finding the nearest t-bit value is at least <span class="ket">4/π² ≈ 40.5%</span> and the distribution gathers around that value.
+
+<QPELab />
+
+Here U is the phase gate <span class="ket">P(2πφ)</span> and its eigenstate is <span class="ket">|1⟩</span>. Try φ = 5/16 with t = 4: the result is y = 5 with certainty. Then try φ = 1/3: 1/3 cannot be written with finitely many binary digits, and the probability spreads around 5 and 6. Increase t to 8 and the peak sharpens towards y = 85 (85/256 ≈ 0.332).
+
+## Shor's algorithm: period finding = phase estimation
+
+To factor a number N, Shor's idea is to find the **period** in the modular powers of a number: the sequence <span class="ket">a<sup>x</sup> mod N</span> repeats itself every r steps. To find this period r we define the gate:
+
+<div class="math">U<sub>a</sub> |y⟩ = |a·y mod N⟩</div>
+
+Applying U<sub>a</sub> r times brings you back to the start, so its eigenvalues have the form <span class="ket">e<sup>2πi·s/r</sup></span> (s = 0, 1, …, r−1). Phase estimation gives an approximation of s/r. The continued-fraction method extracts r from this fraction. If r is even, <span class="ket">gcd(a<sup>r/2</sup> ± 1, N)</span> is usually a factor of N.
+
+The lab below is the same as in the Quantum and Crypto lesson: the peaks in the distribution of the counting register sit at <span class="ket">Q·s/r</span>.
+
+<ShorDemo />
+
+<Box kind="guven" title="Where does Shor stand on real hardware?">
+  <p>So far the numbers factored with Shor's algorithm on real quantum hardware are tiny, such as 15 and 21. Some of these experiments simplified the circuit by knowing the answer in advance. A paper published in 2013 showed that this approach does not actually demonstrate the power of the algorithm: with such a "simplified" circuit any number can be factored. You can find resource estimates for cryptographically relevant numbers in the <a href="../../crypto/">Quantum and Crypto</a> lesson.</p>
+</Box>
+
+## Try it with Qiskit
+
+```python
+import numpy as np
+from qiskit import QuantumCircuit
+from qiskit.circuit.library import QFTGate
+from qiskit.quantum_info import Statevector
+
+t, phi = 4, 5 / 16
+qc = QuantumCircuit(t + 1)
+qc.x(t)                                   # eigenstate |1⟩
+qc.h(range(t))
+for j in range(t):                        # controlled U^(2^j), U = P(2πφ)
+    qc.cp(2 * np.pi * phi * 2**j, j, t)
+qc.append(QFTGate(t).inverse(), range(t))
+
+p = Statevector(qc).probabilities(list(range(t)))
+print(int(np.argmax(p)), round(p.max(), 6))   # 5 1.0  →  φ = 5/16
+```
+
+<Box kind="basit">
+  <ul>
+    <li>In the phase estimation lab U is a single-qubit phase gate. In Shor's algorithm U is a large circuit that performs modular multiplication; the real cost lies in building that circuit.</li>
+    <li>The Shor lab computes the measurement distribution from the exact formula (tested against Qiskit) and uses the classically known r to draw it. A real quantum computer does not know r; it only makes individual measurements.</li>
+  </ul>
+</Box>
+
+<Quiz id="qpe" />
+
+<Sources items={[
+  { text: 'A. Yu. Kitaev, "Quantum measurements and the Abelian stabilizer problem" (1995)', href: 'https://arxiv.org/abs/quant-ph/9511026' },
+  { text: 'R. Cleve, A. Ekert, C. Macchiavello, M. Mosca, "Quantum algorithms revisited", Proc. R. Soc. Lond. A 454, 339–354 (1998)', href: 'https://arxiv.org/abs/quant-ph/9708016' },
+  { text: 'P. W. Shor, "Polynomial-time algorithms for prime factorization and discrete logarithms on a quantum computer", SIAM Journal on Computing 26(5), 1484–1509 (1997)', href: 'https://arxiv.org/abs/quant-ph/9508027' },
+  { text: 'J. A. Smolin, G. Smith, A. Vargo, "Oversimplifying quantum factoring", Nature 499, 163–165 (2013)', href: 'https://doi.org/10.1038/nature12290' },
+  { text: 'M. A. Nielsen, I. L. Chuang, Quantum Computation and Quantum Information, Cambridge University Press (2010)', href: 'https://doi.org/10.1017/CBO9780511976667', note: 'Sections 5.2 (phase estimation) and 5.3 (order finding and factoring)' },
+]} />

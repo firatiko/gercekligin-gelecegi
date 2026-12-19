@@ -1,0 +1,107 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/space-grotesk';
+
+:root {
+  --bg: #070a14;
+  --bg-2: #0d1224;
+  --panel: #111833;
+  --line: rgba(140, 170, 255, 0.16);
+  --text: #e4e9fb;
+  --muted: #9aa5c7;
+  --soft: #c5cfee;
+  --accent: #9b7bff;
+  --accent-2: #35e8ff;
+  --q0: #4da3ff;
+  --q1: #ff8a3d;
+  --ok: #3dff8a;
+  --warn: #ffd27a;
+  --radius: 14px;
+  --max: 1120px;
+  --read: 72ch;
+  --font: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --display: 'Space Grotesk Variable', 'Space Grotesk', var(--font);
+  --mono: ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--text); font-family: var(--font);
+  font-size: 17px; line-height: 1.7; -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent-2); text-underline-offset: 3px; }
+a:hover { color: #9ff6ff; }
+h1, h2, h3, h4 { font-family: var(--display); line-height: 1.2; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2rem, 4vw, 3rem); margin: 0 0 0.5rem; }
+h2 { font-size: 1.6rem; margin: 2.6rem 0 0.8rem; }
+h3 { font-size: 1.2rem; margin: 1.8rem 0 0.6rem; }
+p { margin: 0 0 1.1rem; }
+code { font-family: var(--mono); font-size: 0.92em; background: rgba(255,255,255,0.06); padding: 0.1em 0.35em; border-radius: 5px; }
+pre { background: #0a0f1f; border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.2rem; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2.5rem 0; }
+table { border-collapse: collapse; width: 100%; margin: 1rem 0 1.6rem; font-size: 0.95rem; }
+th, td { border-bottom: 1px solid var(--line); padding: 0.55rem 0.7rem; text-align: left; vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; }
+ul, ol { padding-left: 1.3rem; }
+li { margin: 0.25rem 0; }
+blockquote { margin: 1.2rem 0; padding: 0.2rem 1.2rem; border-left: 3px solid var(--accent); color: var(--soft); }
+.ket { font-family: var(--mono); white-space: nowrap; }
+.math { font-family: var(--mono); background: rgba(155,123,255,0.08); border: 1px solid rgba(155,123,255,0.25); border-radius: 10px; padding: 0.7rem 1rem; margin: 0.6rem 0 1.2rem; overflow-x: auto; white-space: nowrap; text-align: center; }
+
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 1.4rem; }
+.btn {
+  display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.65rem 1.1rem; border-radius: 10px;
+  border: 1px solid var(--line); background: rgba(255,255,255,0.05); color: var(--text); text-decoration: none;
+  font: 600 0.95rem var(--font); cursor: pointer;
+}
+.btn:hover { background: rgba(255,255,255,0.1); color: var(--text); }
+.btn.primary { background: linear-gradient(135deg, #6c4dff, #9b7bff); border-color: transparent; }
+.btn.primary:hover { filter: brightness(1.1); }
+.btn.small { padding: 0.4rem 0.75rem; font-size: 0.85rem; border-radius: 8px; }
+.btn[aria-pressed='true'] { background: rgba(155,123,255,0.25); border-color: rgba(155,123,255,0.7); }
+.eyebrow { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--accent); font-weight: 700; margin: 0 0 0.6rem; }
+.muted { color: var(--muted); }
+
+/* Etkileşimli bileşen kutusu */
+.lab {
+  background: linear-gradient(180deg, var(--panel), var(--bg-2)); border: 1px solid var(--line); border-radius: 18px;
+  padding: 1.2rem 1.3rem 1.3rem; margin: 1.6rem 0 2rem;
+}
+.lab-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 0.8rem; flex-wrap: wrap; }
+.lab-title { font-family: var(--display); font-weight: 700; font-size: 1.05rem; }
+.lab-tag { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent-2); font-weight: 700; }
+.lab-grid { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: 1.4rem; align-items: start; }
+@media (max-width: 760px) { .lab-grid { grid-template-columns: 1fr; } }
+.controls { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.4rem 0 0.8rem; }
+.slider { display: grid; grid-template-columns: 4.5rem 1fr 4rem; align-items: center; gap: 0.6rem; font-size: 0.9rem; color: var(--soft); margin: 0.35rem 0; }
+.slider input { accent-color: var(--accent); width: 100%; }
+.slider output { font-family: var(--mono); text-align: right; color: var(--text); }
+.readout { font-family: var(--mono); font-size: 0.92rem; background: rgba(0,0,0,0.28); border: 1px solid var(--line); border-radius: 10px; padding: 0.7rem 0.9rem; line-height: 1.6; word-break: break-word; }
+.bars { display: flex; align-items: flex-end; gap: 6px; height: 140px; border-bottom: 1px solid var(--line); padding-top: 18px; }
+.bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; position: relative; min-width: 18px; }
+.bar .fill { border-radius: 5px 5px 0 0; min-height: 1px; transition: height 0.15s ease; }
+.bar .val { position: absolute; top: -18px; left: 0; right: 0; text-align: center; font-size: 0.72rem; color: var(--muted); font-family: var(--mono); }
+.bar .expected { position: absolute; left: -2px; right: -2px; height: 2px; background: var(--warn); }
+.bar-labels { display: flex; gap: 6px; margin-top: 4px; }
+.bar-labels div { flex: 1; text-align: center; font-family: var(--mono); font-size: 0.78rem; color: var(--soft); min-width: 18px; }
+canvas.bloch { width: 100%; max-width: 320px; aspect-ratio: 1; display: block; margin: 0 auto; }
+.hint { font-size: 0.85rem; color: var(--muted); margin-top: 0.6rem; }
+
+/* Donanım sayfası simülasyon çağrısı */
+  .sim-cta { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; flex-wrap: wrap; padding: 1.3rem 1.5rem; border-radius: 18px; background: linear-gradient(135deg, #2b1e66, #121838); border: 1px solid rgba(155,123,255,.5); margin: 0 0 2.2rem; }
+  .sim-cta p { margin: 0 0 0.3rem; }
+  .cta-title { font-family: var(--display); font-size: 1.4rem; font-weight: 700; }
+
+/* Dar ekranda tablolar yatay kayar, sayfayı genişletmez */
+@media (max-width: 700px) {
+  table { display: block; overflow-x: auto; max-width: 100%; }
+  td .ket { white-space: normal; }
+}
+
+[hidden] { display: none !important; }
+
+/* Geniş tablolar: kendi kutusunda yatay kaydırılır, mobilde sütunlar okunur kalır */
+.table-wrap { overflow-x: auto; margin: 1rem 0 1.2rem; -webkit-overflow-scrolling: touch; }
+.table-wrap table { display: table; min-width: 640px; margin: 0; font-size: 0.9rem; }
+.table-wrap.wide table { min-width: 1040px; }
+.small { font-size: 0.88rem; }

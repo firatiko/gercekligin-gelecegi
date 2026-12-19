@@ -1,0 +1,60 @@
+---
+/** Modül giriş sayfası (iki dilli): Temeller ve Algoritmalar. */
+import Base from '../layouts/Base.astro';
+import { TEMELLER, ALGORITMALAR } from '../site.config';
+import { u } from '../lib/url';
+import { getLang, localPath } from '../lib/i18n';
+interface Props { module: 'temeller' | 'algoritmalar' }
+const { module } = Astro.props;
+const lang = getLang(Astro.url);
+const lessons = module === 'temeller' ? TEMELLER : ALGORITMALAR;
+const T = {
+  temeller: {
+    tr: { eyebrow: 'Modül 1', title: 'Temeller', desc: 'Kübit, Bloch küresi, ölçüm, girişim ve dolanıklık: etkileşimli laboratuvarlarla kuantum hesaplamanın temelleri.',
+      lede: 'Kuantum algoritmalarını anlamak için dört kavram yeterli: kübit, ölçüm, girişim ve dolanıklık. Her derste kısa bir anlatım, kendin kurcalayabileceğin bir laboratuvar, kaynaklar ve neyi basitleştirdiğimizi anlatan bir kutu var.',
+      preT: 'Ön bilgi', pre: 'Lise matematiği yeterli: vektörler, matris çarpımı ve karmaşık sayılar (a + bi, e^iφ). Karmaşık sayıları hiç görmediysen endişelenme; derslerde onları sadece "uzunluğu ve yönü olan oklar" olarak kullanıyoruz.' },
+    en: { eyebrow: 'Module 1', title: 'Fundamentals', desc: 'Qubits, the Bloch sphere, measurement, interference and entanglement: the foundations of quantum computing with interactive labs.',
+      lede: 'Four ideas are enough to understand quantum algorithms: the qubit, measurement, interference and entanglement. Each lesson has a short explanation, a lab to play with, sources, and a box that says what we simplified.',
+      preT: 'Prerequisites', pre: 'High-school maths is enough: vectors, matrix multiplication and complex numbers (a + bi, e^iφ). If you have never met complex numbers, do not worry; in the lessons we only use them as "arrows with a length and a direction".' },
+  },
+  algoritmalar: {
+    tr: { eyebrow: 'Modül 2', title: 'Algoritmalar', desc: 'Deutsch–Jozsa, Grover, kuantum Fourier dönüşümü, faz kestirimi, Shor, VQE ve QAOA: etkileşimli laboratuvarlarla kuantum algoritmaları.',
+      lede: 'Temeller modülünde gördüğümüz girişim ve dolanıklık, burada gerçek algoritmalara dönüşüyor. Her derste algoritmayı adım adım çalıştırabileceğin bir laboratuvar, gerçek Qiskit kodu ve algoritmanın neyi gerçekten hızlandırıp neyi hızlandırmadığını anlatan dürüst bir değerlendirme var.',
+      preT: 'Ön bilgi', pre: 'Temeller modülündeki dört ders. Özellikle girişim (3. ders) her algoritmanın anahtarı.' },
+    en: { eyebrow: 'Module 2', title: 'Algorithms', desc: 'Deutsch–Jozsa, Grover, the quantum Fourier transform, phase estimation, Shor, VQE and QAOA: quantum algorithms with interactive labs.',
+      lede: 'The interference and entanglement from the Fundamentals module turn into real algorithms here. Every lesson has a lab where you run the algorithm step by step, real Qiskit code, and an honest assessment of what the algorithm does and does not speed up.',
+      preT: 'Prerequisites', pre: 'The four lessons of the Fundamentals module. Interference (lesson 3) in particular is the key to every algorithm.' },
+  },
+}[module][lang];
+---
+<Base title={T.title} description={T.desc}>
+  <div class="wrap page">
+    <p class="eyebrow">{T.eyebrow}</p>
+    <h1>{T.title}</h1>
+    <p class="lede">{T.lede}</p>
+    <ol class="lessons">
+      {lessons.map((l, i) => (
+        <li>
+          <a href={u(localPath(`${module}/${l.slug}/`, lang))}>
+            <span class="num">{i + 1}</span>
+            <span><strong>{l[lang].title}</strong><span class="sum">{l[lang].summary}</span></span>
+          </a>
+        </li>
+      ))}
+    </ol>
+    <div class="pre">
+      <h2>{T.preT}</h2>
+      <p>{T.pre}</p>
+    </div>
+  </div>
+  <style>
+    .page { padding-top: 2.5rem; max-width: 880px; }
+    .lede { font-size: 1.15rem; color: var(--soft); }
+    .lessons { list-style: none; padding: 0; margin: 2rem 0; display: grid; gap: 0.8rem; }
+    .lessons a { display: flex; gap: 1.1rem; align-items: center; padding: 1.1rem 1.3rem; border: 1px solid var(--line); border-radius: 16px; background: var(--bg-2); color: var(--text); text-decoration: none; }
+    .lessons a:hover { border-color: rgba(155,123,255,.7); color: var(--text); }
+    .num { font-family: var(--display); font-size: 2rem; font-weight: 700; color: var(--accent); width: 2.2rem; text-align: center; flex: none; }
+    .sum { display: block; color: var(--soft); font-size: 0.95rem; }
+    .pre { margin-top: 2.5rem; }
+  </style>
+</Base>

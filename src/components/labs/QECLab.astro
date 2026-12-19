@@ -1,0 +1,269 @@
+---
+/** Etkileşimli QEC laboratuvarı: 3-kübit tekrarlama kodu, d=3 döndürülmüş yüzey kodu ve hata eşiği grafiği. */
+import { getLang } from '../../lib/i18n';
+const lang = getLang(Astro.url);
+const T = {
+  tr: {
+    repTitle: '3 kübitlik bit-çevirme tekrarlama kodu (tıklayarak X hatası ver)',
+    repFix: 'Sendroma göre düzelt', repClr: 'Temizle',
+    surfTitle: 'd = 3 Döndürülmüş Yüzey Kodu (9 veri + 8 sendrom)',
+    mx: 'X hatası (bit)', mz: 'Z hatası (faz)', my: 'Y hatası (X+Z)',
+    rand: 'Rastgele 1 hata', dec: 'Dekoderle düzelt', clr: 'Izgarayı temizle',
+    legD: 'Veri kübiti (tıkla)', legZ: 'Z-sendromu (X yakalar)', legX: 'X-sendromu (Z yakalar)', legL: 'Tetiklenen (−1)',
+    thrTitle: 'Yüzey kodu hata eşiği (p_th ≈ %1)', thrP: 'Fiziksel hata oranı (p)',
+  },
+  en: {
+    repTitle: '3-qubit bit-flip repetition code (click qubits to inject X errors)',
+    repFix: 'Decode & fix', repClr: 'Clear',
+    surfTitle: 'd = 3 Rotated Surface Code (9 data + 8 syndromes)',
+    mx: 'X error (bit)', mz: 'Z error (phase)', my: 'Y error (X+Z)',
+    rand: 'Random 1 error', dec: 'Decode & fix', clr: 'Clear lattice',
+    legD: 'Data qubit (click)', legZ: 'Z-syndrome (catches X)', legX: 'X-syndrome (catches Z)', legL: 'Triggered (−1)',
+    thrTitle: 'Surface code error threshold (p_th ≈ 1%)', thrP: 'Physical error rate (p)',
+  },
+}[lang];
+---
+<div class="qec-wrap" data-lab="qec" data-lang={lang}>
+  <div class="lab">
+    <div class="lab-head"><span class="lab-title">{T.repTitle}</span></div>
+    <div class="rep-grid" data-rep-qs>
+      <button type="button" class="qcard" data-rq="0"><b>q0</b><span>OK (I)</span></button>
+      <button type="button" class="qcard" data-rq="1"><b>q1</b><span>OK (I)</span></button>
+      <button type="button" class="qcard" data-rq="2"><b>q2</b><span>OK (I)</span></button>
+    </div>
+    <div class="syn-row">
+      <div class="syn" data-rs="0"><span>Z₀Z₁</span><b>+1</b></div>
+      <div class="syn" data-rs="1"><span>Z₁Z₂</span><b>+1</b></div>
+    </div>
+    <div class="qrow">
+      <button type="button" class="qbtn pri" data-rep-fix>{T.repFix}</button>
+      <button type="button" class="qbtn" data-rep-clr>{T.repClr}</button>
+    </div>
+    <p class="qmsg ok" data-rep-msg></p>
+  </div>
+
+  <div class="lab">
+    <div class="lab-head"><span class="lab-title">{T.surfTitle}</span></div>
+    <div class="qrow">
+      <button type="button" class="qbtn active" data-emode="X">{T.mx}</button>
+      <button type="button" class="qbtn" data-emode="Z">{T.mz}</button>
+      <button type="button" class="qbtn" data-emode="Y">{T.my}</button>
+      <button type="button" class="qbtn" data-surf-rand>{T.rand}</button>
+      <button type="button" class="qbtn pri" data-surf-dec>{T.dec}</button>
+      <button type="button" class="qbtn" data-surf-clr>{T.clr}</button>
+    </div>
+    <div class="surf-grid">
+      <div class="svg-box">
+        <svg data-surf-svg viewBox="0 0 320 320" width="305" height="305"></svg>
+        <div class="leg">
+          <span><i style="background:#e4e9fb"></i>{T.legD}</span>
+          <span><i style="background:#4da3ff"></i>{T.legZ}</span>
+          <span><i style="background:#9b7bff"></i>{T.legX}</span>
+          <span><i style="background:#ffd27a"></i>{T.legL}</span>
+        </div>
+      </div>
+      <p class="qmsg ok" data-surf-msg style="margin:0"></p>
+    </div>
+  </div>
+
+  <div class="lab">
+    <div class="lab-head"><span class="lab-title">{T.thrTitle}</span></div>
+    <label class="thr-ctrl"><span>{T.thrP}: <b data-thr-v>0.30%</b></span>
+      <input type="range" min="0.05" max="2.5" step="0.05" value="0.30" data-thr-in /></label>
+    <svg class="thr-svg" data-thr-svg viewBox="0 0 640 250"></svg>
+    <p class="qmsg ok" data-thr-msg></p>
+  </div>
+</div>
+
+<style>
+  .qrow { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  .qbtn { background: var(--bg-2); border: 1px solid var(--line); color: var(--soft); padding: 7px 12px; border-radius: 9px; font-size: 13px; cursor: pointer; }
+  .qbtn:hover, .qbtn.active { border-color: var(--accent-2); background: color-mix(in srgb, var(--accent-2) 15%, var(--bg-2)); color: var(--text); }
+  .qbtn.pri { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--bg-2)); color: var(--text); font-weight: 600; }
+  .rep-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 10px 0; }
+  .qcard { background: var(--bg-2); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px; color: var(--text); cursor: pointer; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+  .qcard b { font: 700 17px var(--mono); }
+  .qcard span { font-size: 12.5px; color: var(--muted); }
+  .qcard.err { border-color: #ff5c7a; background: color-mix(in srgb, #ff5c7a 14%, var(--bg-2)); }
+  .qcard.err span { color: #ff9cb0; }
+  .syn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .syn { background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 13px; display: flex; justify-content: space-between; font: 13.5px var(--mono); }
+  .syn.lit { border-color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--bg-2)); }
+  .qmsg { padding: 11px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-2); font-size: 14px; line-height: 1.55; margin: 10px 0 0; }
+  .qmsg.ok { border-color: color-mix(in srgb, var(--ok) 55%, transparent); background: color-mix(in srgb, var(--ok) 9%, var(--bg-2)); }
+  .qmsg.warn { border-color: color-mix(in srgb, var(--warn) 60%, transparent); background: color-mix(in srgb, var(--warn) 10%, var(--bg-2)); }
+  .qmsg.bad { border-color: color-mix(in srgb, #ff5c7a 65%, transparent); background: color-mix(in srgb, #ff5c7a 10%, var(--bg-2)); }
+  .surf-grid { display: grid; grid-template-columns: 330px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 820px) { .surf-grid { grid-template-columns: 1fr; } }
+  .svg-box { background: var(--bg-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px; text-align: center; }
+  .svg-box svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+  .leg { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11.5px; color: var(--soft); margin-top: 8px; justify-content: center; }
+  .leg i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
+  .thr-ctrl { display: block; max-width: 420px; font-size: 13.5px; color: var(--soft); margin: 10px 0; }
+  .thr-ctrl b { font-family: var(--mono); color: var(--text); }
+  .thr-ctrl input { width: 100%; accent-color: var(--accent-2); margin-top: 4px; }
+  .thr-svg { width: 100%; max-width: 640px; height: auto; display: block; margin: 6px auto; }
+</style>
+
+<script>
+  import { Z_STABS, X_STABS, repetitionSyndrome, decodeRepetition, syndromeOf, decodeSurface, surfaceLogicalError } from '../../lib/qec';
+
+  const MSG = {
+    tr: {
+      ok: 'Hata yok: her iki parite +1, mantıksal durum güvende.',
+      one: (s0: string, s1: string, q: number) => `Tek X hatası algılandı! Sendrom (${s0}, ${s1}) ⇒ Dekoder q${q} kübitine X uygulayarak durumu kusursuz kurtarır.`,
+      two: 'Dikkat (2 hata): d = 3 en fazla 1 hatayı kesin düzeltir. İki hatada çoğunluk oylaması yanlış kübiti çevirip <b>mantıksal X hatasına</b> yol açar!',
+      three: '3 hata: Sendromlar +1 görünür ama mantıksal durum tamamen ters dönmüştür.',
+      fOk: 'Başarılı kurtarma! Mantıksal durum bozulmadan korundu.',
+      fBad: 'Mantıksal hata! Çoklu hata mesafeyi (d = 3) aştığı için dekoder mantıksal durumu ters çevirdi.',
+      sClean: 'Izgara temiz: tüm Z ve X sendromları +1.',
+      sAct: (n: number, z: number, x: number) => `${n} veri kübitinde hata var. Tetiklenen Z-sendromu: ${z}, X-sendromu: ${x}.`,
+      sOk: 'Başarılı düzeltme! Minimum ağırlıklı dekoder tüm sendromları mantıksal hata olmadan temizledi.',
+      sFail: (t: string) => `Mantıksal hata! Hata + düzeltme zinciri ızgarayı boydan boya geçerek mantıksal ${t} operatörü oluşturdu.`,
+      tLo: (p: string, p7: string) => `Eşiğin altında (p = ${p}% < %1,0): Kod mesafesini büyütmek mantıksal hatayı üstel düşürür. d = 7 (97 fiziksel kübit) için p_L ≈ ${p7}.`,
+      tHi: (p: string) => `Eşiğin üstünde (p = ${p}% ≥ %1,0): Fiziksel gürültü çok yüksek; daha büyük kod hatayı azaltmaz, artırır.`,
+    },
+    en: {
+      ok: 'No errors: both parities read +1, logical state is intact.',
+      one: (s0: string, s1: string, q: number) => `Single X error detected! Syndrome (${s0}, ${s1}) ⇒ Decoder flips q${q} for exact recovery.`,
+      two: 'Warning (2 errors): d = 3 guarantees fixing only 1 error. Majority vote flips the third qubit, causing a <b>logical X error</b>!',
+      three: '3 errors: Both syndromes read +1, yet the logical state has flipped.',
+      fOk: 'Recovery succeeded! The logical state was preserved intact.',
+      fBad: 'Logical error! Multiple errors exceeded d = 3 and decoding flipped the logical state.',
+      sClean: 'Lattice clean: all Z and X syndromes read +1.',
+      sAct: (n: number, z: number, x: number) => `Errors on ${n} data qubit(s). Triggered Z-syndromes: ${z}, X-syndromes: ${x}.`,
+      sOk: 'Recovery succeeded! The minimum-weight decoder cleared all syndromes with no logical flip.',
+      sFail: (t: string) => `Logical error! Error + correction formed a boundary-to-boundary logical ${t} chain.`,
+      tLo: (p: string, p7: string) => `Below threshold (p = ${p}% < 1.0%): Larger code distances suppress logical error exponentially. At d = 7 (97 physical qubits), p_L ≈ ${p7}.`,
+      tHi: (p: string) => `Above threshold (p = ${p}% ≥ 1.0%): Physical noise is too high; larger codes worsen the logical error rate.`,
+    },
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-lab="qec"]')) {
+    const t = MSG[root.dataset.lang === 'en' ? 'en' : 'tr'];
+
+    // 1. Repetition code
+    let rep: [number, number, number] = [0, 0, 0];
+    const renderRep = (msg?: string, cls?: string) => {
+      root.querySelectorAll<HTMLElement>('[data-rq]').forEach((c, i) => {
+        c.classList.toggle('err', !!rep[i]);
+        c.querySelector('span')!.textContent = rep[i] ? 'X Error' : 'OK (I)';
+      });
+      const [s0, s1] = repetitionSyndrome(rep);
+      const e0 = root.querySelector<HTMLElement>('[data-rs="0"]')!, e1 = root.querySelector<HTMLElement>('[data-rs="1"]')!;
+      e0.classList.toggle('lit', !!s0); e0.querySelector('b')!.textContent = s0 ? '−1' : '+1';
+      e1.classList.toggle('lit', !!s1); e1.querySelector('b')!.textContent = s1 ? '−1' : '+1';
+      const el = root.querySelector<HTMLElement>('[data-rep-msg]')!;
+      if (msg) { el.className = `qmsg ${cls}`; el.innerHTML = msg; return; }
+      const cnt = rep[0] + rep[1] + rep[2];
+      if (cnt === 0) { el.className = 'qmsg ok'; el.innerHTML = t.ok; }
+      else if (cnt === 1) { el.className = 'qmsg warn'; el.innerHTML = t.one(s0 ? '−1' : '+1', s1 ? '−1' : '+1', rep.indexOf(1)); }
+      else if (cnt === 2) { el.className = 'qmsg bad'; el.innerHTML = t.two; }
+      else { el.className = 'qmsg bad'; el.innerHTML = t.three; }
+    };
+    root.querySelector('[data-rep-qs]')!.addEventListener('click', (e) => {
+      const c = (e.target as HTMLElement).closest<HTMLElement>('[data-rq]'); if (!c) return;
+      rep[+c.dataset.rq!] ^= 1; renderRep();
+    });
+    root.querySelector('[data-rep-fix]')!.addEventListener('click', () => {
+      const { logicalFlip } = decodeRepetition(rep);
+      rep = [0, 0, 0];
+      renderRep(logicalFlip ? t.fBad : t.fOk, logicalFlip ? 'bad' : 'ok');
+    });
+    root.querySelector('[data-rep-clr]')!.addEventListener('click', () => { rep = [0, 0, 0]; renderRep(); });
+    renderRep();
+
+    // 2. d=3 Surface code
+    const DPOS = Array.from({ length: 9 }, (_, i) => [70 + (i % 3) * 90, 70 + Math.floor(i / 3) * 90]);
+    let errX = new Array(9).fill(0), errZ = new Array(9).fill(0), emode = 'X';
+    const renderSurf = (msg?: string, cls?: string) => {
+      const svg = root.querySelector<SVGSVGElement>('[data-surf-svg]')!;
+      const zSyn = syndromeOf(errX, Z_STABS), xSyn = syndromeOf(errZ, X_STABS);
+      let out = '';
+      Z_STABS.forEach((s, i) => {
+        const lit = zSyn[i] === 1;
+        out += `<polygon points="${s.poly}" fill="${lit ? 'rgba(255,210,122,0.38)' : 'rgba(77,163,255,0.16)'}" stroke="${lit ? '#ffd27a' : 'rgba(77,163,255,0.5)'}" stroke-width="${lit ? 2.2 : 1.2}"/>`;
+        out += `<text x="${s.x}" y="${s.y + 4}" text-anchor="middle" font-size="11" font-family="ui-monospace,monospace" fill="${lit ? '#ffd27a' : '#9aa5c7'}">${s.id}${lit ? ' (−1)' : ''}</text>`;
+      });
+      X_STABS.forEach((s, i) => {
+        const lit = xSyn[i] === 1;
+        out += `<polygon points="${s.poly}" fill="${lit ? 'rgba(255,210,122,0.38)' : 'rgba(155,123,255,0.16)'}" stroke="${lit ? '#ffd27a' : 'rgba(155,123,255,0.5)'}" stroke-width="${lit ? 2.2 : 1.2}"/>`;
+        out += `<text x="${s.x}" y="${s.y + 4}" text-anchor="middle" font-size="11" font-family="ui-monospace,monospace" fill="${lit ? '#ffd27a' : '#9aa5c7'}">${s.id}${lit ? ' (−1)' : ''}</text>`;
+      });
+      for (let q = 0; q < 9; q++) {
+        const [x, y] = DPOS[q], ex = errX[q], ez = errZ[q];
+        const lbl = ex && ez ? 'Y' : ex ? 'X' : ez ? 'Z' : `d${q}`;
+        const fill = ex && ez ? '#ff5c7a' : ex ? '#ff8a3d' : ez ? '#b58cff' : '#111833';
+        out += `<g data-sq="${q}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="16" fill="${fill}" stroke="${ex || ez ? '#fff' : '#8caaff'}" stroke-width="2"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="12" font-weight="700" font-family="ui-monospace,monospace" fill="#fff">${lbl}</text></g>`;
+      }
+      svg.innerHTML = out;
+      const el = root.querySelector<HTMLElement>('[data-surf-msg]')!;
+      const cnt = errX.reduce((a, v, i) => a + (v || errZ[i] ? 1 : 0), 0);
+      if (msg) { el.className = `qmsg ${cls}`; el.innerHTML = msg; }
+      else if (cnt === 0) { el.className = 'qmsg ok'; el.textContent = t.sClean; }
+      else { el.className = 'qmsg warn'; el.textContent = t.sAct(cnt, zSyn.reduce((a, b) => a + b, 0), xSyn.reduce((a, b) => a + b, 0)); }
+    };
+    root.querySelector('[data-surf-svg]')!.addEventListener('click', (e) => {
+      const g = (e.target as Element).closest('[data-sq]'); if (!g) return;
+      const q = +(g.getAttribute('data-sq')!);
+      if (emode === 'X') errX[q] ^= 1; else if (emode === 'Z') errZ[q] ^= 1; else { errX[q] ^= 1; errZ[q] ^= 1; }
+      renderSurf();
+    });
+    root.querySelectorAll<HTMLElement>('[data-emode]').forEach((b) =>
+      b.addEventListener('click', () => {
+        root.querySelectorAll('[data-emode]').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active'); emode = b.dataset.emode!;
+      })
+    );
+    root.querySelector('[data-surf-rand]')!.addEventListener('click', () => {
+      const q = Math.floor(Math.random() * 9);
+      if (emode === 'X') errX[q] ^= 1; else if (emode === 'Z') errZ[q] ^= 1; else { errX[q] ^= 1; errZ[q] ^= 1; }
+      renderSurf();
+    });
+    root.querySelector('[data-surf-dec]')!.addEventListener('click', () => {
+      const { logicalX, logicalZ } = decodeSurface(errX, errZ);
+      errX = new Array(9).fill(0); errZ = new Array(9).fill(0);
+      if (logicalX || logicalZ) renderSurf(t.sFail(logicalX && logicalZ ? 'Y_L' : logicalX ? 'X_L' : 'Z_L'), 'bad');
+      else renderSurf(t.sOk, 'ok');
+    });
+    root.querySelector('[data-surf-clr]')!.addEventListener('click', () => { errX = new Array(9).fill(0); errZ = new Array(9).fill(0); renderSurf(); });
+    renderSurf();
+
+    // 3. Threshold plot
+    const thrIn = root.querySelector<HTMLInputElement>('[data-thr-in]')!;
+    const renderThr = () => {
+      const p = +thrIn.value / 100, pth = 0.01;
+      root.querySelector<HTMLElement>('[data-thr-v]')!.textContent = `${(p * 100).toFixed(2)}%`;
+      const svg = root.querySelector<SVGSVGElement>('[data-thr-svg]')!;
+      const W = 640, H = 250, pL = 56, pR = 24, pT = 18, pB = 34, pw = W - pL - pR, ph = H - pT - pB;
+      const xOf = (pv: number) => pL + (pv / 0.025) * pw;
+      const yOf = (lv: number) => pT + (-Math.max(-6, Math.min(0, Math.log10(Math.max(1e-7, lv)))) / 6) * ph;
+      let out = '';
+      [-6, -4, -2, 0].forEach((e) => {
+        const y = yOf(10 ** e);
+        out += `<line x1="${pL}" y1="${y}" x2="${W - pR}" y2="${y}" stroke="rgba(140,170,255,0.16)"/><text x="${pL - 8}" y="${y + 4}" text-anchor="end" font-size="11" font-family="ui-monospace,monospace" fill="#9aa5c7">10^${e}</text>`;
+      });
+      const xt = xOf(pth);
+      out += `<line x1="${xt}" y1="${pT}" x2="${xt}" y2="${H - pB}" stroke="#ffd27a" stroke-dasharray="5,4" stroke-width="1.5"/><text x="${xt + 6}" y="${pT + 12}" font-size="11" font-family="ui-monospace,monospace" fill="#ffd27a">p_th ≈ 1%</text>`;
+      ([[3, '#4da3ff'], [5, '#35e8ff'], [7, '#9b7bff'], [11, '#3dff8a']] as [number, string][]).forEach(([d, col]) => {
+        const pts = Array.from({ length: 50 }, (_, i) => {
+          const pv = (i + 1) * 0.0005;
+          return `${xOf(pv).toFixed(1)},${yOf(surfaceLogicalError(pv, d)).toFixed(1)}`;
+        }).join(' ');
+        out += `<polyline fill="none" stroke="${col}" stroke-width="2.2" points="${pts}"/>`;
+        out += `<circle cx="${xOf(p).toFixed(1)}" cy="${yOf(surfaceLogicalError(p, d)).toFixed(1)}" r="4.5" fill="${col}"/>`;
+        out += `<text x="${W - pR - 2}" y="${(yOf(surfaceLogicalError(0.025, d)) + 4).toFixed(1)}" text-anchor="end" font-size="11" font-family="ui-monospace,monospace" fill="${col}">d=${d}</text>`;
+      });
+      out += `<line x1="${xOf(p)}" y1="${pT}" x2="${xOf(p)}" y2="${H - pB}" stroke="rgba(228,233,251,0.55)"/>`;
+      [0, 0.5, 1.0, 1.5, 2.0, 2.5].forEach((v) => {
+        out += `<text x="${xOf(v / 100)}" y="${H - 10}" text-anchor="middle" font-size="11" font-family="ui-monospace,monospace" fill="#9aa5c7">${v.toFixed(1)}%</text>`;
+      });
+      svg.innerHTML = out;
+      const el = root.querySelector<HTMLElement>('[data-thr-msg]')!;
+      if (p < pth) { el.className = 'qmsg ok'; el.textContent = t.tLo((p * 100).toFixed(2), surfaceLogicalError(p, 7).toExponential(1)); }
+      else { el.className = 'qmsg bad'; el.textContent = t.tHi((p * 100).toFixed(2)); }
+    };
+    thrIn.addEventListener('input', renderThr);
+    renderThr();
+  }
+</script>

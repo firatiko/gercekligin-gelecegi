@@ -1,0 +1,111 @@
+---
+/** Ders 4: iki kübitlik devre kur (H, X, CNOT), Bell durumunu oluştur, iki farklı tabanda ölç. */
+import { getLang } from '../../lib/i18n';
+const en = getLang(Astro.url) === 'en';
+---
+<div class="lab" data-lab="entangle">
+  <div class="lab-head"><span class="lab-title">{en ? 'Entanglement lab' : 'Dolanıklık laboratuvarı'}</span><span class="lab-tag">{en ? 'Interactive' : 'Etkileşimli'}</span></div>
+  <p class="hint" style="margin-top:0">{en ? 'Build the circuit with the on/off buttons. The order is always left to right: single-qubit gates first, then CNOT.' : 'Devreyi aç/kapa düğmeleriyle kur. Sıra her zaman soldan sağa: önce tek kübit kapıları, sonra CNOT.'}</p>
+  <div class="controls">
+    <button class="btn small" data-tog="h0" aria-pressed="true">H → q0</button>
+    <button class="btn small" data-tog="x1" aria-pressed="false">X → q1</button>
+    <button class="btn small" data-tog="cx" aria-pressed="true">{en ? 'CNOT (q0 control → q1 target)' : 'CNOT (q0 kontrol → q1 hedef)'}</button>
+    <span style="flex:1"></span>
+    <button class="btn small" data-basis="Z" aria-pressed="true">{en ? 'Measure in Z basis' : 'Z tabanında ölç'}</button>
+    <button class="btn small" data-basis="X" aria-pressed="false">{en ? 'Measure in X basis' : 'X tabanında ölç'}</button>
+  </div>
+  <div class="readout" aria-live="polite">|ψ⟩ = <span data-out="dirac"></span></div>
+  <div class="ent-grid">
+    <figure><canvas class="bloch" data-q="0" aria-label={en ? "q0 Bloch sphere" : "q0 Bloch küresi"}></canvas><figcaption>q0 · {en ? 'arrow length' : 'ok uzunluğu'} <b data-len="0"></b></figcaption></figure>
+    <figure><canvas class="bloch" data-q="1" aria-label={en ? "q1 Bloch sphere" : "q1 Bloch küresi"}></canvas><figcaption>q1 · {en ? 'arrow length' : 'ok uzunluğu'} <b data-len="1"></b></figcaption></figure>
+    <div>
+      {en ? <p class="st">Measurement probabilities (<span data-out="basis">Z</span> basis) · label |q1 q0⟩</p> : <p class="st">Ölçüm olasılıkları (<span data-out="basis">Z</span> tabanı) · etiket |q1 q0⟩</p>}
+      <div class="bars" data-bars></div>
+      <div class="bar-labels" data-labels></div>
+      <div class="controls" style="margin-top:0.8rem">
+        <button class="btn small primary" data-shots>{en ? 'Measure 100 times' : '100 kez ölç'}</button>
+        <button class="btn small" data-clear>{en ? 'Clear' : 'Temizle'}</button>
+      </div>
+      <div class="readout" data-out="shots">{en ? 'No measurements yet.' : 'Henüz ölçüm yok.'}</div>
+      <p class="hint" data-out="verdict"></p>
+    </div>
+  </div>
+</div>
+
+<style>
+  .ent-grid { display: grid; grid-template-columns: minmax(150px, 220px) minmax(150px, 220px) 1fr; gap: 1rem; align-items: start; margin-top: 1rem; }
+  @media (max-width: 860px) { .ent-grid { grid-template-columns: 1fr 1fr; } .ent-grid > div { grid-column: 1 / 3; } }
+  figure { margin: 0; text-align: center; }
+  figcaption { font-size: 0.85rem; color: var(--soft); }
+  .st { font-size: 0.85rem; color: var(--muted); margin: 0 0 0.3rem; }
+</style>
+
+<script>
+  import { QState, GATES, dirac } from '../../lib/quantum';
+  import { drawBloch, stateColor, phaseHue } from '../../lib/bloch-canvas';
+  const EN = document.documentElement.lang === 'en';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-lab="entangle"]')) {
+    const tog: Record<string, boolean> = { h0: true, x1: false, cx: true };
+    let basis: 'Z' | 'X' = 'Z';
+    let counts: Record<string, number> = {};
+    const labels = ['00', '01', '10', '11'];
+    const bars = root.querySelector('[data-bars]')!, lab = root.querySelector('[data-labels]')!;
+    labels.forEach((l) => {
+      bars.insertAdjacentHTML('beforeend', `<div class="bar"><span class="val"></span><div class="fill"></div></div>`);
+      lab.insertAdjacentHTML('beforeend', `<div>${l}</div>`);
+    });
+    const build = () => {
+      const s = new QState(2);
+      if (tog.h0) s.apply1(GATES.H, 0);
+      if (tog.x1) s.apply1(GATES.X, 1);
+      if (tog.cx) s.apply1(GATES.X, 1, 0);
+      return s;
+    };
+    const measured = (s: QState) => { const m = s.clone(); if (basis === 'X') { m.apply1(GATES.H, 0); m.apply1(GATES.H, 1); } return m; };
+    const render = () => {
+      const s = build(), m = measured(s);
+      root.querySelector('[data-out="dirac"]')!.textContent = dirac(s);
+      root.querySelector('[data-out="basis"]')!.textContent = basis;
+      for (const q of [0, 1]) {
+        const v = s.bloch(q), len = Math.hypot(v.x, v.y, v.z);
+        drawBloch(root.querySelector(`canvas[data-q="${q}"]`) as HTMLCanvasElement, [{ v, color: stateColor(v.z) }]);
+        root.querySelector(`[data-len="${q}"]`)!.textContent = len.toFixed(2);
+      }
+      const tot = Object.values(counts).reduce((a, b) => a + b, 0);
+      bars.querySelectorAll('.bar').forEach((b, k) => {
+        const v = m.amp(k), p = m.prob(k);
+        const f = b.querySelector('.fill') as HTMLElement;
+        f.style.height = p * 100 + '%';
+        f.style.background = `hsl(${phaseHue(v[0], v[1])},90%,60%)`;
+        b.querySelector('.val')!.textContent = p > 0.005 ? Math.round(p * 100) + '%' : '';
+      });
+      root.querySelector('[data-out="shots"]')!.textContent = tot
+        ? labels.map((l) => `|${l}⟩: ${counts[l] || 0}`).join('   ') + (EN ? `   (total ${tot})` : `   (toplam ${tot})`)
+        : (EN ? 'No measurements yet.' : 'Henüz ölçüm yok.');
+      const corr = s.connectedCorrelation(0, 1);
+      root.querySelector('[data-out="verdict"]')!.textContent = corr > 0.99
+        ? (EN ? 'The qubits are fully entangled: both Bloch arrows have zero length, yet the results are strictly tied to each other. Switch to the X basis and see that the correlation persists; a classical "agreed in advance" correlation cannot do that.'
+              : 'Kübitler tam dolanık: ikisinin de Bloch oku sıfır uzunlukta, ama sonuçlar birbirine kesin bağlı. X tabanına geçince de korelasyonun sürdüğüne bak; klasik bir "önceden kararlaştırılmış" korelasyon bunu yapamaz.')
+        : corr > 0.01 ? (EN ? 'There is a partial correlation.' : 'Kısmi korelasyon var.')
+        : (EN ? 'The qubits are independent (a product state): the arrows have length 1 and the results do not affect each other.' : 'Kübitler bağımsız (çarpım durumu): okların uzunluğu 1, sonuçlar birbirini etkilemiyor.');
+    };
+    root.querySelectorAll<HTMLButtonElement>('[data-tog]').forEach((b) => b.addEventListener('click', () => {
+      tog[b.dataset.tog!] = !tog[b.dataset.tog!]; b.setAttribute('aria-pressed', String(tog[b.dataset.tog!])); counts = {}; render();
+    }));
+    root.querySelectorAll<HTMLButtonElement>('[data-basis]').forEach((b) => b.addEventListener('click', () => {
+      basis = b.dataset.basis as 'Z' | 'X';
+      root.querySelectorAll('[data-basis]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      counts = {}; render();
+    }));
+    root.querySelector('[data-shots]')!.addEventListener('click', () => {
+      const m = measured(build());
+      for (let i = 0; i < 100; i++) { const k = m.label(m.sample()); counts[k] = (counts[k] || 0) + 1; }
+      render();
+    });
+    root.querySelector('[data-clear]')!.addEventListener('click', () => { counts = {}; render(); });
+    const ro = new ResizeObserver(() => render());
+    root.querySelectorAll('canvas').forEach((c) => ro.observe(c));
+    render();
+  }
+</script>

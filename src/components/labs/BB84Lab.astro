@@ -1,0 +1,113 @@
+---
+/** BB84 Kuantum Anahtar Dağıtımı (QKD) etkileşimli simülasyonu: Alice, Eve (dinleyici) ve Bob. */
+import { getLang } from '../../lib/i18n';
+const lang = getLang(Astro.url);
+const T = {
+  tr: {
+    title: 'Etkileşimli BB84 simülatörü (Alice · Eve · Bob)',
+    photons: 'Gönderilen foton sayısı', eve: 'Dinleyici (Eve) müdahale oranı',
+    rerun: 'Yeni fotonlar gönder',
+    sifted: 'Elenen (ortak baz) bit', errs: 'Uyuşmayan bit', qber: 'QBER (Hata oranı)',
+    cA: 'Alice (bit / baz)', cE: 'Eve', cB: 'Bob (baz / bit)', cS: 'Durum',
+  },
+  en: {
+    title: 'Interactive BB84 simulator (Alice · Eve · Bob)',
+    photons: 'Photons transmitted', eve: 'Eavesdropper (Eve) intercept rate',
+    rerun: 'Send new photons',
+    sifted: 'Sifted key bits', errs: 'Mismatched bits', qber: 'QBER (Error rate)',
+    cA: 'Alice (bit / basis)', cE: 'Eve', cB: 'Bob (basis / bit)', cS: 'Outcome',
+  },
+}[lang];
+---
+<div class="lab" data-lab="bb84" data-lang={lang}>
+  <div class="lab-head"><span class="lab-title">{T.title}</span></div>
+  <div class="qkd-ctrls">
+    <label class="qkd-c"><span>{T.photons}: <b data-v="n"></b></span><input type="range" min="16" max="200" step="8" value="48" data-in="n" /></label>
+    <label class="qkd-c"><span>{T.eve}: <b data-v="e"></b></span><input type="range" min="0" max="100" step="5" value="0" data-in="e" /></label>
+    <button type="button" class="qkd-btn" data-rerun>{T.rerun}</button>
+  </div>
+  <div class="qkd-met">
+    <div><span>{T.sifted}</span><b data-m="sift"></b></div>
+    <div><span>{T.errs}</span><b data-m="err"></b></div>
+    <div><span>{T.qber}</span><b data-m="qber"></b></div>
+  </div>
+  <p class="qkd-res ok" data-msg></p>
+  <div class="qkd-tbl-wrap">
+    <table class="qkd-tbl">
+      <thead><tr><th>#</th><th>{T.cA}</th><th>{T.cE}</th><th>{T.cB}</th><th>{T.cS}</th></tr></thead>
+      <tbody data-rows></tbody>
+    </table>
+  </div>
+</div>
+
+<style>
+  .qkd-ctrls { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; margin: 10px 0 14px; }
+  @media (max-width: 720px) { .qkd-ctrls { grid-template-columns: 1fr; } }
+  .qkd-c { display: block; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--soft); }
+  .qkd-c span { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .qkd-c b { font-family: var(--mono); color: var(--text); }
+  .qkd-c input { width: 100%; accent-color: var(--accent-2); }
+  .qkd-btn { height: 42px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--bg-2)); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; }
+  .qkd-met { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .qkd-met > div { background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .qkd-met span { display: block; font-size: 11.5px; color: var(--muted); }
+  .qkd-met b { font: 700 18px var(--mono); color: var(--text); }
+  .qkd-res { padding: 11px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-2); font-size: 14px; line-height: 1.5; margin: 0 0 12px; }
+  .qkd-res.ok { border-color: color-mix(in srgb, var(--ok) 55%, transparent); background: color-mix(in srgb, var(--ok) 9%, var(--bg-2)); }
+  .qkd-res.bad { border-color: color-mix(in srgb, #ff5c7a 65%, transparent); background: color-mix(in srgb, #ff5c7a 10%, var(--bg-2)); }
+  .qkd-tbl-wrap { max-height: 240px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; }
+  .qkd-tbl { width: 100%; border-collapse: collapse; font: 12.5px var(--mono); margin: 0; }
+  /* Tablo satırları JavaScript ile üretilir: :global() */
+  .qkd-tbl :global(th), .qkd-tbl :global(td) { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+  .qkd-tbl :global(tr.keep) { background: color-mix(in srgb, var(--ok) 8%, transparent); }
+  .qkd-tbl :global(tr.err) { background: color-mix(in srgb, #ff5c7a 16%, transparent); }
+</style>
+
+<script>
+  import { simulateBB84 } from '../../lib/qkd';
+
+  const TXT = {
+    tr: {
+      sec: 'Kanal güvenli (QBER < %11): Hata düzeltme ve gizlilik büyütme ile ortak gizli anahtar üretilebilir.',
+      abort: 'DİNLEME ALGILANDI (QBER ≥ %11): Shor–Preskill güvenlik sınırı aşıldı! Alice ve Bob bu anahtarı iptal eder.',
+      keep: 'Anahtar biti', fail: 'HATA (Eve izi)', drop: 'Farklı baz (atıldı)',
+    },
+    en: {
+      sec: 'Channel secure (QBER < 11%): Alice and Bob can distill a shared secret key via error correction and privacy amplification.',
+      abort: 'EAVESDROPPING DETECTED (QBER ≥ 11%): Exceeds the Shor–Preskill threshold! Alice and Bob abort this key.',
+      keep: 'Kept bit', fail: 'ERROR (Eve trace)', drop: 'Basis mismatch',
+    },
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-lab="bb84"]')) {
+    const t = TXT[root.dataset.lang === 'en' ? 'en' : 'tr'];
+    let seed = 42;
+    const inp = (k: string) => root.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!;
+    const set = (sel: string, v: string) => (root.querySelector<HTMLElement>(sel)!.textContent = v);
+
+    const render = () => {
+      const n = +inp('n').value, e = +inp('e').value / 100;
+      set('[data-v="n"]', String(n));
+      set('[data-v="e"]', `${Math.round(e * 100)}%`);
+      const res = simulateBB84(n, e, seed);
+      set('[data-m="sift"]', String(res.siftedCount));
+      set('[data-m="err"]', String(res.errorCount));
+      set('[data-m="qber"]', `${(res.qber * 100).toFixed(1)}%`);
+      const msg = root.querySelector<HTMLElement>('[data-msg]')!;
+      msg.className = `qkd-res ${res.secure ? 'ok' : 'bad'}`;
+      msg.textContent = res.secure ? t.sec : t.abort;
+
+      const rows = res.rounds.slice(0, 32).map((r) => {
+        const cls = r.error ? 'err' : r.basisMatch ? 'keep' : '';
+        const st = r.error ? t.fail : r.basisMatch ? t.keep : t.drop;
+        const eveTxt = r.eveIntercepted ? `${r.eveBasis} → ${r.eveBit}` : '—';
+        return `<tr class="${cls}"><td>${r.index}</td><td>${r.aliceBit} (${r.aliceBasis})</td><td>${eveTxt}</td><td>(${r.bobBasis}) → ${r.bobBit}</td><td>${st}</td></tr>`;
+      }).join('');
+      root.querySelector<HTMLElement>('[data-rows]')!.innerHTML = rows;
+    };
+
+    root.querySelector('[data-rerun]')!.addEventListener('click', () => { seed += 7; render(); });
+    root.querySelectorAll('input').forEach((i) => i.addEventListener('input', render));
+    render();
+  }
+</script>

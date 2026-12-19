@@ -1,0 +1,19 @@
+name: "Öneri · Suggestion"
+description: "Yeni bir ders, laboratuvar, defter ya da özellik öner · Suggest a new lesson, lab, notebook or feature"
+labels: ["öneri"]
+body:
+  - type: textarea
+    id: fikir
+    attributes:
+      label: "Öneri · Idea"
+    validations:
+      required: true
+  - type: textarea
+    id: kitle
+    attributes:
+      label: "Kimin işine yarar? · Who is it for?"
+      description: "Öğrenci, öğretmen, mühendis, karar verici... · Students, teachers, engineers, decision makers..."
+  - type: textarea
+    id: kaynak
+    attributes:
+      label: "Kaynaklar · References"

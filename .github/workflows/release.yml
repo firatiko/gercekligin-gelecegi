@@ -1,0 +1,39 @@
+# Bir sürüm etiketi (ör. v0.3.1) gönderildiğinde: testleri çalıştır, çevrimdışı sürümü derle,
+# çevrimdışı paketi ve Qiskit defterlerini ZIP olarak GitHub Releases'a ekle.
+#   git tag v0.3.1 && git push origin v0.3.1
+name: Sürüm
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Etiket ile package.json sürümü aynı mı?
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - run: npm ci
+      - name: Testler
+        run: npm test
+      - name: Çevrimdışı sürümü derle
+        run: npm run build:offline
+      - name: Paketle
+        run: |
+          (cd offline && zip -qr "../gercekligin-gelecegi-cevrimdisi-${GITHUB_REF_NAME}.zip" .)
+          (cd notebooks && zip -qr "../gercekligin-gelecegi-defterler-${GITHUB_REF_NAME}.zip" . -x '*.py')
+      - name: GitHub Release oluştur
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" gercekligin-gelecegi-*.zip \
+            --title "Gerçekliğin Geleceği Quantum $GITHUB_REF_NAME" \
+            --generate-notes --verify-tag

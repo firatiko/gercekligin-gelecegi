@@ -1,0 +1,84 @@
+---
+layout: ../../layouts/Lesson.astro
+title: Süperpozisyon ve ölçüm
+description: Bir kübiti ölçtüğünde sonuç olasılıklıdır, olasılıklar genliklerin karesinden gelir ve ölçüm durumu kalıcı olarak değiştirir.
+module: Temeller
+moduleHref: temeller/
+step: Ders 2 / 4
+prev: { href: temeller/kubit/, title: Kübit ve Bloch küresi }
+next: { href: temeller/girisim/, title: Girişim }
+notebook: 02-measurement.ipynb
+updated: 30 Kasım 2026
+---
+import MeasureLab from '../../components/labs/MeasureLab.astro';
+import Box from '../../components/Box.astro';
+import Sources from '../../components/Sources.astro';
+import Quiz from '../../components/Quiz.astro';
+
+## Born kuralı
+
+<span class="ket">|ψ⟩ = α|0⟩ + β|1⟩</span> durumundaki bir kübiti ölçtüğünde (standart, yani "Z tabanında" ölçüm):
+
+<div class="math">P(0) = |α|² &nbsp;&nbsp;·&nbsp;&nbsp; P(1) = |β|²</div>
+
+Bu, kuantum mekaniğinin **Born kuralıdır**. Önceki dersteki <span class="ket">|α|² + |β|² = 1</span> koşulunun sebebi de budur: iki olasılığın toplamı 1 olmak zorunda.
+
+Önemli olan, ölçüm sonucunun **tek bir çalıştırmada rastgele** olması. Eşit süperpozisyondaki bir kübiti ölçtüğünde 0 ya da 1 alırsın, hangisi geleceğini hiçbir şekilde önceden bilemezsin. Olasılıkları ancak deneyi **çok kez** tekrarlayıp sonuçları sayarak görebilirsin.
+
+<MeasureLab />
+
+θ'yı 90°'de bırakıp "1 kez ölç"e birkaç kez bas: 0 ve 1 rastgele geliyor. Sonra "1000 kez"e bas: frekanslar sarı çizgiyle gösterilen beklenen değere yaklaşıyor. Bir de θ = 0° ve θ = 180°'yi dene: süperpozisyon yokken sonuç kesindir.
+
+## Ölçüm durumu çöktürür
+
+Ölçümden sonra kübit artık eski süperpozisyonunda değildir. Sonuç 0 ise durum <span class="ket">|0⟩</span>, sonuç 1 ise <span class="ket">|1⟩</span> olur. Hemen ardından aynı kübiti tekrar ölçersen **aynı sonucu** alırsın. Laboratuvardaki ikinci ok, son ölçümden sonraki çökmüş durumu gösteriyor.
+
+Bunun pratik bir sonucu var: Kuantum bilgisayarda bir devreyi yüzlerce ya da binlerce kez baştan çalıştırırız. Her çalıştırmanın sonunda kübitler ölçülür ve durum kaybolur. Bu çalıştırmalara **atış** (shot) denir.
+
+## İstatistiğin sınırı
+
+N atışta ölçülen frekans, gerçek olasılığa yaklaşık <span class="ket">√(p(1−p)/N)</span> kadar bir hatayla yaklaşır. p = 0,5 için 100 atışta bu hata yaklaşık ±%5, 10 000 atışta ±%0,5'tir. Gerçek kuantum bilgisayarlarda sonuçları raporlarken atış sayısının belirtilmesinin sebebi bu.
+
+## Durumu "okuyamayız"
+
+Tek bir kübitten α ve β'yı öğrenmenin bir yolu yoktur. Ölçüm sadece tek bir bit verir ve durumu bozar. Bir durumun bilinmeyen bir kopyasını çıkarmak da imkânsızdır (**kopyalanamazlık teoremi**). Bilinmeyen bir durumu öğrenmek için onun birçok özdeş kopyasını farklı yönlerde ölçmek gerekir; buna **durum tomografisi** denir.
+
+Diğer yönlerde ölçmek için kübit önce döndürülür, sonra standart ölçüm yapılır. Örneğin "X tabanında" ölçmek, önce H kapısı uygulayıp sonra ölçmek demektir. 4. derste bunu dolanık kübitlerle deneyeceğiz.
+
+<Box kind="not" title="Donanımda ölçüm nasıl yapılır?">
+  <p>Tuzaklı iyon bilgisayarlarında ölçüm için lazer kullanılır: iyonun iki durumundan biri lazer ışığını saçarak foton yayar ve "parlar", diğeri karanlık kalır. Bir kamera ya da foton sayacı bu farkı okur. <a href="../../donanim/">Donanım modülündeki</a> 3D simülasyonda bu adımı izleyebilirsin.</p>
+</Box>
+
+<Box kind="dikkat">
+  <p>Ölçümün "bir gözlemcinin bakması" ya da bilinçle bir ilgisi yoktur. Fiziksel olarak ölçüm, kübitin bir ölçüm cihazıyla (bir foton dedektörü gibi) etkileşmesidir. Ölçümün altında tam olarak ne olduğu kuantum mekaniğinin hâlâ tartışılan yorum sorularından biridir. Ama hesaplama için gereken her şey, yukarıdaki Born kuralı ve çökme kuralıyla tamamen belirlidir.</p>
+</Box>
+
+## Qiskit ile dene
+
+```python
+from qiskit import QuantumCircuit
+from qiskit.primitives import StatevectorSampler
+
+qc = QuantumCircuit(1)
+qc.h(0)
+qc.measure_all()
+
+sonuc = StatevectorSampler().run([qc], shots=1000).result()
+print(sonuc[0].data.meas.get_counts())   # örn. {'0': 507, '1': 493}
+```
+
+<Box kind="basit">
+  <ul>
+    <li>Laboratuvar, kusursuz bir ölçüm varsayıyor. Gerçek cihazlarda ölçümün kendisi de küçük bir olasılıkla yanlış sonuç verir (okuma hatası).</li>
+    <li>Rastgele sayılar tarayıcının sözde rastgele sayı üretecinden geliyor. Gerçek bir kuantum ölçümünün rastgeleliği temel bir fiziksel özelliktir; bilgisayardaki simülasyonu ise sadece istatistiksel olarak taklit eder.</li>
+  </ul>
+</Box>
+
+<Quiz id="olcum" />
+
+<Sources items={[
+  { text: 'M. Born, "Zur Quantenmechanik der Stoßvorgänge", Zeitschrift für Physik 37, 863–867 (1926)', href: 'https://doi.org/10.1007/BF01397477', note: 'Born kuralının ilk hâli' },
+  { text: 'W. K. Wootters, W. H. Zurek, "A single quantum cannot be cloned", Nature 299, 802–803 (1982)', href: 'https://doi.org/10.1038/299802a0', note: 'kopyalanamazlık teoremi' },
+  { text: 'M. A. Nielsen, I. L. Chuang, Quantum Computation and Quantum Information, Cambridge University Press (2010)', href: 'https://doi.org/10.1017/CBO9780511976667', note: 'Bölüm 2.2.3 (kuantum ölçümü)' },
+  { text: 'C. D. Bruzewicz ve ark., "Trapped-ion quantum computing: Progress and challenges", Applied Physics Reviews 6, 021314 (2019)', href: 'https://doi.org/10.1063/1.5088164', note: 'iyonlarda durum algılama' },
+]} />

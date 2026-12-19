@@ -1,0 +1,80 @@
+---
+/** Ders 2: Born kuralı. Bir durum hazırla, tekrar tekrar ölç, histogramı beklenenle karşılaştır. */
+import { getLang } from '../../lib/i18n';
+const en = getLang(Astro.url) === 'en';
+---
+<div class="lab" data-lab="measure">
+  <div class="lab-head"><span class="lab-title">{en ? 'Measurement lab' : 'Ölçüm laboratuvarı'}</span><span class="lab-tag">{en ? 'Interactive' : 'Etkileşimli'}</span></div>
+  <div class="lab-grid">
+    <div>
+      <canvas class="bloch" aria-label={en ? "The prepared state and the state after the last measurement" : "Hazırlanan durum ve son ölçümden sonraki durum"}></canvas>
+      <p class="hint" data-out="collapse" style="text-align:center">{en ? 'Blue arrow: the state you prepared.' : 'Mavi ok: hazırladığın durum.'}</p>
+    </div>
+    <div>
+      <div class="slider"><label for="ml-theta">θ</label><input id="ml-theta" type="range" min="0" max="180" step="1" value="90"><output>90°</output></div>
+      <p class="hint" style="margin-top:0">{en ? 'θ = 90° is an equal superposition (the state H makes from |0⟩).' : "θ = 90° eşit süperpozisyondur (H kapısının |0⟩'dan ürettiği durum)."}</p>
+      <div class="controls">
+        <button class="btn small primary" data-shots="1">{en ? 'Measure once' : '1 kez ölç'}</button>
+        <button class="btn small" data-shots="100">{en ? '100 times' : '100 kez'}</button>
+        <button class="btn small" data-shots="1000">{en ? '1000 times' : '1000 kez'}</button>
+        <button class="btn small" data-clear>{en ? 'Clear' : 'Temizle'}</button>
+      </div>
+      <div class="bars" aria-hidden="true">
+        <div class="bar"><span class="val" data-v="0"></span><span class="expected" data-e="0"></span><div class="fill" data-f="0" style="background:#4da3ff"></div></div>
+        <div class="bar"><span class="val" data-v="1"></span><span class="expected" data-e="1"></span><div class="fill" data-f="1" style="background:#ff8a3d"></div></div>
+      </div>
+      <div class="bar-labels"><div>0</div><div>1</div></div>
+      <div class="readout" style="margin-top:0.8rem" aria-live="polite">
+        <div>{en ? 'Expected' : 'Beklenen'}: P(0) = <span data-out="p0"></span>, P(1) = <span data-out="p1"></span> <span class="muted">{en ? '(yellow line)' : '(sarı çizgi)'}</span></div>
+        <div>{en ? 'Measured' : 'Ölçülen'}: <span data-out="counts">{en ? 'no measurements yet' : 'henüz ölçüm yok'}</span></div>
+        <div class="muted">{en ? 'Last 20 results' : 'Son 20 sonuç'}: <span data-out="last">—</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { QState } from '../../lib/quantum';
+  import { drawBloch } from '../../lib/bloch-canvas';
+  const EN = document.documentElement.lang === 'en';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-lab="measure"]')) {
+    const canvas = root.querySelector('canvas')!, th = root.querySelector<HTMLInputElement>('#ml-theta')!;
+    let counts = [0, 0], last: number[] = [], collapsed: number | null = null;
+    const prepared = () => { const t = (+th.value * Math.PI) / 180; return QState.fromAmplitudes(1, [[Math.cos(t / 2), 0], [Math.sin(t / 2), 0]]); };
+    const render = () => {
+      const s = prepared(), p0 = s.prob(0), p1 = s.prob(1), tot = counts[0] + counts[1];
+      const vecs: any[] = [{ v: s.bloch(0), color: '#7fb8ff' }];
+      if (collapsed !== null) vecs.push({ v: { x: 0, y: 0, z: collapsed ? -1 : 1 }, color: collapsed ? '#ff8a3d' : '#9fd0ff' });
+      drawBloch(canvas, vecs);
+      (th.nextElementSibling as HTMLOutputElement).textContent = th.value + '°';
+      root.querySelector('[data-out="p0"]')!.textContent = (p0 * 100).toFixed(1) + '%';
+      root.querySelector('[data-out="p1"]')!.textContent = (p1 * 100).toFixed(1) + '%';
+      [p0, p1].forEach((p, i) => {
+        const f = tot ? counts[i] / tot : 0;
+        (root.querySelector(`[data-f="${i}"]`) as HTMLElement).style.height = f * 100 + '%';
+        (root.querySelector(`[data-e="${i}"]`) as HTMLElement).style.bottom = p * 100 + '%';
+        root.querySelector(`[data-v="${i}"]`)!.textContent = tot ? String(counts[i]) : '';
+      });
+      root.querySelector('[data-out="counts"]')!.textContent = tot
+        ? (EN ? `${tot} measurements, 0: ${counts[0]} (${((counts[0] / tot) * 100).toFixed(1)}%), 1: ${counts[1]} (${((counts[1] / tot) * 100).toFixed(1)}%)`
+              : `${tot} ölçümde 0: ${counts[0]} (%${((counts[0] / tot) * 100).toFixed(1)}), 1: ${counts[1]} (%${((counts[1] / tot) * 100).toFixed(1)})`)
+        : (EN ? 'no measurements yet' : 'henüz ölçüm yok');
+      root.querySelector('[data-out="last"]')!.textContent = last.length ? last.join(' ') : '—';
+      root.querySelector('[data-out="collapse"]')!.textContent = collapsed === null
+        ? (EN ? 'Blue arrow: the state you prepared.' : 'Mavi ok: hazırladığın durum.')
+        : EN ? `The last measurement gave ${collapsed}: the state collapsed to |${collapsed}⟩ (second arrow). To measure again the state is prepared anew.`
+        : `Son ölçüm ${collapsed} verdi: durum |${collapsed}⟩'a çöktü (ikinci ok). Tekrar ölçmek için durum yeniden hazırlanır.`;
+    };
+    const measure = (n: number) => {
+      const s = prepared();
+      for (let i = 0; i < n; i++) { const r = s.clone().measureQubit(0); counts[r]++; last.push(r); collapsed = r; }
+      last = last.slice(-20); render();
+    };
+    th.addEventListener('input', () => { counts = [0, 0]; last = []; collapsed = null; render(); });
+    root.querySelectorAll<HTMLButtonElement>('[data-shots]').forEach((b) => b.addEventListener('click', () => measure(+b.dataset.shots!)));
+    root.querySelector('[data-clear]')!.addEventListener('click', () => { counts = [0, 0]; last = []; collapsed = null; render(); });
+    new ResizeObserver(render).observe(canvas);
+    render();
+  }
+</script>

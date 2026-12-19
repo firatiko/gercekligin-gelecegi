@@ -1,0 +1,99 @@
+---
+layout: ../../layouts/Lesson.astro
+title: "Deutsch–Jozsa: tek sorguda cevap"
+description: Bir fonksiyonun sabit mi dengeli mi olduğunu klasik bir bilgisayar en kötü durumda 5 sorguda anlar, kuantum bilgisayar ise tek sorguda. Bunu mümkün kılan numara, faz geri tepmesi.
+module: Algoritmalar
+moduleHref: algoritmalar/
+step: Ders 1 / 6
+prev: { href: temeller/dolaniklik/, title: Dolanıklık }
+next: { href: algoritmalar/grover/, title: Grover araması }
+notebook: 05-deutsch-jozsa.ipynb
+updated: 1 Aralık 2026
+---
+import DJLab from '../../components/labs/DJLab.astro';
+import Box from '../../components/Box.astro';
+import Sources from '../../components/Sources.astro';
+import Quiz from '../../components/Quiz.astro';
+
+## Problem: kara kutudaki fonksiyon
+
+Elimizde n bitlik bir giriş alıp 0 ya da 1 döndüren bir fonksiyon f var. Fonksiyonun içini göremiyoruz; sadece bir **kâhine** (kara kutuya) giriş verip cevabı alabiliyoruz. Bize f hakkında bir **söz** verilmiş, iki durumdan biri kesinlikle doğru:
+
+- **Sabit:** f her giriş için aynı değeri verir (hep 0 ya da hep 1).
+- **Dengeli:** f girişlerin tam yarısında 0, diğer yarısında 1 verir.
+
+Soru şu: Hangisi? Bu tür problemlerde ölçtüğümüz şey, kâhine kaç kez **sorgu** yaptığımızdır.
+
+**Klasik çözüm:** 3 bitlik girişte 8 olası değer var. Şansımız kötüyse ilk 4 sorgunun hepsi aynı cevabı verir ve hâlâ emin olamayız; kesin karar için 5. sorgu gerekir. Genel olarak en kötü durumda <span class="ket">2<sup>n−1</sup> + 1</span> sorgu gerekir.
+
+**Kuantum çözüm:** Tek sorgu yeterli.
+
+## Faz geri tepmesi
+
+Kuantum kâhin, giriş yazmacına dokunmadan bir yardımcı kübite f(x)'i ekler:
+
+<div class="math">U<sub>f</sub> |x⟩|y⟩ = |x⟩|y ⊕ f(x)⟩</div>
+
+Numara şu: Yardımcı kübiti <span class="ket">|−⟩ = (|0⟩ − |1⟩)/√2</span> durumuna hazırlarsak, f(x) = 1 olduğunda yardımcı kübitin iki bileşeni yer değiştirir, yani durum −1 ile çarpılır. f(x) = 0 ise hiçbir şey olmaz:
+
+<div class="math">U<sub>f</sub> |x⟩|−⟩ = (−1)<sup>f(x)</sup> |x⟩|−⟩</div>
+
+Yardımcı kübit değişmeden kalır, ama f'nin değeri **giriş yazmacının fazına** yazılmış olur. Buna **faz geri tepmesi** (phase kickback) denir ve neredeyse bütün kuantum algoritmalarında karşımıza çıkar.
+
+## Algoritma
+
+1. Giriş yazmacı <span class="ket">|000⟩</span>, yardımcı kübit <span class="ket">|1⟩</span>.
+2. Hepsine H uygula. Giriş yazmacı 8 değerin eşit süperpozisyonuna, yardımcı kübit <span class="ket">|−⟩</span>'ye geçer.
+3. Kâhini **bir kez** çağır. Her <span class="ket">|x⟩</span> bileşeni <span class="ket">(−1)<sup>f(x)</sup></span> işaretini alır.
+4. Giriş kübitlerine tekrar H uygula ve ölç.
+
+Son H kapılarından sonra <span class="ket">|000⟩</span>'ın genliği, bütün işaretlerin ortalamasıdır:
+
+<div class="math">⟨000|ψ⟩ = (1/8) · Σ<sub>x</sub> (−1)<sup>f(x)</sup></div>
+
+f sabitse bütün işaretler aynıdır ve toplam ±1 olur: sonuç **kesin** <span class="ket">|000⟩</span>. f dengeliyse dört + ve dört − birbirini götürür: <span class="ket">|000⟩</span> **hiç** çıkmaz. Bu, 3. dersteki girişimin ta kendisi.
+
+<DJLab />
+
+Önce "Sabit: f(x) = 0"ı seçip adım adım ilerle, sonra bir dengeli fonksiyon seç. 4. adımda (kâhin) çubukların bazılarının aşağı döndüğüne dikkat et: f'nin değerleri artık fazlarda. Son adımda sabit fonksiyonlar bütün olasılığı <span class="ket">|000⟩</span>'da topluyor, dengeliler orayı tamamen boşaltıyor.
+
+<Box kind="guven" title="Bu gerçekten bir hız avantajı mı?">
+  <p>Deutsch–Jozsa, kuantum bilgisayarın bir problemi klasik bir <b>deterministik</b> algoritmadan üstel olarak daha az sorguyla çözebildiğini gösteren ilk örneklerden biriydi. Ama klasik bir algoritma <b>rastgelelik</b> kullanabiliyorsa durum değişir: rastgele seçilen k girişi sorgulayıp hepsi aynı çıkarsa "sabit" demek, en fazla <span class="ket">2<sup>−(k−1)</sup></span> olasılıkla yanılır. Yani birkaç sorgu, pratikte yeterince emin olmak için yeter. Algoritmanın önemi pratik bir kullanımdan değil, faz geri tepmesini ve girişimi en sade biçimde göstermesinden gelir. Bernstein–Vazirani ve Simon algoritmaları aynı fikri daha güçlü sonuçlara taşıdı; Simon'ın problemi, rastgele klasik algoritmalara karşı da üstel bir fark gösterir.</p>
+</Box>
+
+## Qiskit ile dene
+
+Dengeli "eşlik" fonksiyonu <span class="ket">f(x) = x₀ ⊕ x₁ ⊕ x₂</span>, her giriş kübitinden yardımcı kübite bir CNOT ile kurulabilir:
+
+```python
+from qiskit import QuantumCircuit
+from qiskit.quantum_info import Statevector
+
+n = 3
+qc = QuantumCircuit(n + 1)
+qc.x(n)                    # yardımcı kübit |1⟩
+qc.h(range(n + 1))         # hepsi süperpozisyonda
+for i in range(n):         # kâhin: f(x) = x0 ⊕ x1 ⊕ x2
+    qc.cx(i, n)
+qc.h(range(n))             # giriş kübitlerine tekrar H
+
+p = Statevector(qc).probabilities(list(range(n)))
+print("P(000) =", round(p[0], 6))   # 0.0 → DENGELİ
+```
+
+<Box kind="basit">
+  <ul>
+    <li>Laboratuvardaki kâhin, doğruluk tablosuna göre yardımcı kübiti çeviren ideal bir kapı. Gerçek bir devrede f'nin kendisi kapılarla kurulmalıdır; rastgele bir doğruluk tablosu çok sayıda çoklu kontrollü kapı gerektirebilir.</li>
+    <li>Çubuklar, yardımcı kübitten ayrılmış giriş yazmacını gösteriyor. Bu ayırma burada mümkün, çünkü algoritmanın her adımında yardımcı kübit giriş yazmacıyla dolanık değil.</li>
+  </ul>
+</Box>
+
+<Quiz id="dj" />
+
+<Sources items={[
+  { text: 'D. Deutsch, "Quantum theory, the Church–Turing principle and the universal quantum computer", Proc. R. Soc. Lond. A 400, 97–117 (1985)', href: 'https://doi.org/10.1098/rspa.1985.0070' },
+  { text: 'D. Deutsch, R. Jozsa, "Rapid solution of problems by quantum computation", Proc. R. Soc. Lond. A 439, 553–558 (1992)', href: 'https://doi.org/10.1098/rspa.1992.0167' },
+  { text: 'R. Cleve, A. Ekert, C. Macchiavello, M. Mosca, "Quantum algorithms revisited", Proc. R. Soc. Lond. A 454, 339–354 (1998)', href: 'https://arxiv.org/abs/quant-ph/9708016', note: 'faz geri tepmesi, algoritmanın bugünkü biçimi' },
+  { text: 'M. A. Nielsen, I. L. Chuang, Quantum Computation and Quantum Information, Cambridge University Press (2010)', href: 'https://doi.org/10.1017/CBO9780511976667', note: 'Bölüm 1.4.3–1.4.4' },
+  { text: 'D. R. Simon, "On the power of quantum computation", SIAM Journal on Computing 26(5), 1474–1483 (1997)', href: 'https://doi.org/10.1137/S0097539796298637', note: 'rastgele klasik algoritmalara karşı üstel fark' },
+]} />

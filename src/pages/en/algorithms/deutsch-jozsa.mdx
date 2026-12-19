@@ -1,0 +1,99 @@
+---
+layout: ../../../layouts/Lesson.astro
+title: "Deutsch–Jozsa: the answer in one query"
+description: A classical computer needs 5 queries in the worst case to tell whether a function is constant or balanced; a quantum computer needs one. The trick that makes this possible is phase kickback.
+module: Algorithms
+moduleHref: en/algorithms/
+step: Lesson 1 / 6
+prev: { href: en/fundamentals/entanglement/, title: Entanglement }
+next: { href: en/algorithms/grover/, title: "Grover's search" }
+notebook: 05-deutsch-jozsa.ipynb
+updated: 1 December 2026
+---
+import DJLab from '../../../components/labs/DJLab.astro';
+import Box from '../../../components/Box.astro';
+import Sources from '../../../components/Sources.astro';
+import Quiz from '../../../components/Quiz.astro';
+
+## The problem: a function in a black box
+
+We have a function f that takes an n-bit input and returns 0 or 1. We cannot look inside the function; we can only give an input to an **oracle** (a black box) and get the answer. We are given a **promise** about f: exactly one of two cases is true:
+
+- **Constant:** f gives the same value for every input (always 0 or always 1).
+- **Balanced:** f gives 0 for exactly half of the inputs and 1 for the other half.
+
+The question is: which one? In problems like this we count how many **queries** we make to the oracle.
+
+**Classical solution:** a 3-bit input has 8 possible values. If we are unlucky, the first 4 queries all give the same answer and we still cannot be sure; a definite decision needs a 5th query. In general the worst case needs <span class="ket">2<sup>n−1</sup> + 1</span> queries.
+
+**Quantum solution:** one query is enough.
+
+## Phase kickback
+
+The quantum oracle adds f(x) to an ancilla qubit without touching the input register:
+
+<div class="math">U<sub>f</sub> |x⟩|y⟩ = |x⟩|y ⊕ f(x)⟩</div>
+
+Here is the trick: if we prepare the ancilla in <span class="ket">|−⟩ = (|0⟩ − |1⟩)/√2</span>, then when f(x) = 1 the two components of the ancilla swap, which multiplies the state by −1. If f(x) = 0 nothing happens:
+
+<div class="math">U<sub>f</sub> |x⟩|−⟩ = (−1)<sup>f(x)</sup> |x⟩|−⟩</div>
+
+The ancilla stays unchanged, but the value of f is now written into the **phase of the input register**. This is called **phase kickback**, and it appears in almost every quantum algorithm.
+
+## The algorithm
+
+1. Input register <span class="ket">|000⟩</span>, ancilla <span class="ket">|1⟩</span>.
+2. Apply H to all of them. The input register goes into an equal superposition of the 8 values, the ancilla into <span class="ket">|−⟩</span>.
+3. Call the oracle **once**. Each component <span class="ket">|x⟩</span> picks up the sign <span class="ket">(−1)<sup>f(x)</sup></span>.
+4. Apply H to the input qubits again and measure.
+
+After the final H gates the amplitude of <span class="ket">|000⟩</span> is the average of all the signs:
+
+<div class="math">⟨000|ψ⟩ = (1/8) · Σ<sub>x</sub> (−1)<sup>f(x)</sup></div>
+
+If f is constant all the signs are the same and the sum is ±1: the result is <span class="ket">|000⟩</span> **with certainty**. If f is balanced, four + and four − cancel: <span class="ket">|000⟩</span> **never** appears. This is exactly the interference of lesson 3.
+
+<DJLab />
+
+First choose "Constant: f(x) = 0" and step through, then choose a balanced function. Notice how in step 4 (the oracle) some of the bars turn downwards: the values of f are now in the phases. In the last step constant functions gather all the probability in <span class="ket">|000⟩</span>, and balanced ones empty it completely.
+
+<Box kind="guven" title="Is this really a speed-up?">
+  <p>Deutsch–Jozsa was one of the first examples showing that a quantum computer can solve a problem with exponentially fewer queries than a classical <b>deterministic</b> algorithm. But things change if the classical algorithm may use <b>randomness</b>: query k randomly chosen inputs and say "constant" if all agree, and you are wrong with probability at most <span class="ket">2<sup>−(k−1)</sup></span>. So a few queries are enough to be sure in practice. The importance of the algorithm is not a practical use but that it shows phase kickback and interference in their simplest form. The Bernstein–Vazirani and Simon algorithms took the same idea to stronger results; Simon's problem shows an exponential gap even against randomised classical algorithms.</p>
+</Box>
+
+## Try it with Qiskit
+
+The balanced "parity" function <span class="ket">f(x) = x₀ ⊕ x₁ ⊕ x₂</span> can be built with one CNOT from each input qubit to the ancilla:
+
+```python
+from qiskit import QuantumCircuit
+from qiskit.quantum_info import Statevector
+
+n = 3
+qc = QuantumCircuit(n + 1)
+qc.x(n)                    # ancilla |1⟩
+qc.h(range(n + 1))         # everything in superposition
+for i in range(n):         # oracle: f(x) = x0 ⊕ x1 ⊕ x2
+    qc.cx(i, n)
+qc.h(range(n))             # H on the input qubits again
+
+p = Statevector(qc).probabilities(list(range(n)))
+print("P(000) =", round(p[0], 6))   # 0.0 → BALANCED
+```
+
+<Box kind="basit">
+  <ul>
+    <li>The oracle in the lab is an ideal gate that flips the ancilla according to the truth table. In a real circuit f itself has to be built from gates; a random truth table may need many multi-controlled gates.</li>
+    <li>The bars show the input register separated from the ancilla. This separation is possible here because at every step of the algorithm the ancilla is not entangled with the input register.</li>
+  </ul>
+</Box>
+
+<Quiz id="dj" />
+
+<Sources items={[
+  { text: 'D. Deutsch, "Quantum theory, the Church–Turing principle and the universal quantum computer", Proc. R. Soc. Lond. A 400, 97–117 (1985)', href: 'https://doi.org/10.1098/rspa.1985.0070' },
+  { text: 'D. Deutsch, R. Jozsa, "Rapid solution of problems by quantum computation", Proc. R. Soc. Lond. A 439, 553–558 (1992)', href: 'https://doi.org/10.1098/rspa.1992.0167' },
+  { text: 'R. Cleve, A. Ekert, C. Macchiavello, M. Mosca, "Quantum algorithms revisited", Proc. R. Soc. Lond. A 454, 339–354 (1998)', href: 'https://arxiv.org/abs/quant-ph/9708016', note: 'phase kickback, today\'s form of the algorithm' },
+  { text: 'M. A. Nielsen, I. L. Chuang, Quantum Computation and Quantum Information, Cambridge University Press (2010)', href: 'https://doi.org/10.1017/CBO9780511976667', note: 'Sections 1.4.3–1.4.4' },
+  { text: 'D. R. Simon, "On the power of quantum computation", SIAM Journal on Computing 26(5), 1474–1483 (1997)', href: 'https://doi.org/10.1137/S0097539796298637', note: 'exponential gap against randomised classical algorithms' },
+]} />

@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: "Bu projeyi kullanırsan lütfen aşağıdaki gibi atıf yap. · If you use this project, please cite it as below."
+type: software
+title: "Gerçekliğin Geleceği Quantum (The Future of Reality: Quantum)"
+abstract: >-
+  An open-source, bilingual (Turkish/English) platform for learning what happens
+  inside quantum computers. It combines lessons with references, interactive labs
+  (circuits, density-matrix noise, surface-code error correction, Rabi/Ramsey control,
+  BB84), a 3D simulation of trapped-ion and neutral-atom hardware, Qiskit 2.x
+  notebooks, and a case study that tests claims about tryptophan superradiance in
+  microtubules with a Lehmberg–Dicke model and a 3D journey from brain to molecule. The simulation engines are tested automatically against Qiskit and
+  Qiskit Aer reference results. The site also works fully offline.
+  Developed by Fırat Koçyiğit together with Claude (Anthropic), which, under his
+  direction, wrote most of the code, the lesson texts and the notebooks. The
+  content is awaiting review by a scientific expert.
+authors:
+  - given-names: "Fırat"
+    family-names: "Koçyiğit"
+    alias: "firatiko"
+repository-code: "https://github.com/firatiko/gercekligin-gelecegi"
+url: "https://firatiko.github.io/gercekligin-gelecegi/"
+license:
+  - MIT
+  - CC-BY-4.0
+version: "0.3.1"
+keywords:
+  - superradiance
+  - quantum biology
+  - quantum computing
+  - quantum education
+  - Qiskit
+  - quantum error correction
+  - trapped ions
+  - neutral atoms
+  - post-quantum cryptography
+  - Turkish

@@ -1,0 +1,127 @@
+---
+layout: ../../layouts/Lesson.astro
+title: "Donanım: kübitler gerçekte nasıl yapılır?"
+description: Lazerle kontrol edilen iki kuantum bilgisayar türünün içine 3D olarak gir. Tuzakta asılı duran iyonlar ve optik cımbızlarda tutulan nötr atomlar.
+module: Donanım
+moduleHref: donanim/
+step: Modül 2
+prev: { href: algoritmalar/hata-duzeltme/, title: "Kuantum hata düzeltme (QEC) ve yüzey kodu" }
+next: { href: donanim/lazer-kontrol/, title: "Lazer ve kontrol teknikleri" }
+updated: 30 Kasım 2026
+---
+import Box from '../../components/Box.astro';
+import Sources from '../../components/Sources.astro';
+import Quiz from '../../components/Quiz.astro';
+
+<div class="sim-cta">
+  <div>
+    <p class="eyebrow">3D simülasyon</p>
+    <p class="cta-title">Kuantum işlemcinin içine gir</p>
+    <p class="muted">6 senaryo: süperpozisyon, girişim, Bell durumu, GHZ, Grover araması ve yedek atomlu 20 kübitlik bal peteği. <a href="../laboratuvar/">Laboratuvarda</a> kurduğun devreyi de burada çalıştırabilirsin. Panelleri gizlemek için <code>H</code> tuşuna bas.</p>
+  </div>
+  <a class="btn primary" href="simulasyon/">Simülasyonu aç →</a>
+</div>
+
+Temeller modülünde kübitleri matematiksel nesneler olarak inceledik. Peki bir kübit fiziksel olarak nedir? Bugün kuantum bilgisayar yapmanın birkaç farklı yolu var: süperiletken devreler, fotonlar, tuzaklı iyonlar, nötr atomlar ve daha fazlası. Bu modülde **lazerle kontrol edilen** iki platforma odaklanıyoruz, çünkü ikisinde de "bir lazer bir atoma ne yapıyor?" sorusunu doğrudan görmek mümkün.
+
+## Tuzaklı iyonlar
+
+Bir **iyon**, bir elektronunu kaybetmiş elektrik yüklü bir atomdur. Yüklü olduğu için elektrik alanlarıyla havada tutulabilir. **Paul tuzağı**, hızla değişen (radyo frekanslı) gerilimler uygulanan elektrotlarla iyonları ultra yüksek vakumda, birkaç mikrometre aralıklı bir zincir hâlinde tutar.
+
+- **Kübit:** İyonun iki uzun ömürlü enerji seviyesi <span class="ket">|0⟩</span> ve <span class="ket">|1⟩</span> olarak seçilir.
+- **Hazırlama:** Optik pompalama lazeri iyonları <span class="ket">|0⟩</span> seviyesinde toplar.
+- **Tek kübit kapıları:** Frekansı iki seviye arasındaki enerji farkına ayarlanmış bir lazer (ya da bir lazer çifti, yani Raman geçişi) iyonun durumunu döndürür. Darbe süresi dönüş açısını belirler. Bu dönüşe **Rabi salınımı** denir.
+- **İki kübit kapıları:** İyonlar birbirine dokunmaz ama Coulomb itmesiyle bir yay zinciri gibi birbirine bağlıdır. Lazerler zincirin ortak titreşimini kısa bir süre uyarır ve bu titreşim iki iyonun iç durumlarını birbirine bağlar. En yaygın yöntem **Mølmer–Sørensen** kapısıdır. Kapı bittiğinde titreşim söner, geride dolanıklık kalır.
+- **Ölçüm:** Algılama lazeri altında iki durumdan biri ışığı saçarak foton yayar ("parlak"), diğeri yaymaz ("karanlık"). Kamera ya da foton sayacı bu farkı okur.
+
+Tek kübit kapısını oluşturan bu lazer darbesini (Rabi salınımı, rezonans sapması, Ramsey girişimi) [Lazer ve kontrol teknikleri](lazer-kontrol/) dersinde kendin ayarlayabilirsin.
+
+## Nötr atomlar
+
+Yüksüz atomlar elektrik alanıyla tutulamaz. Onun yerine sıkı odaklanmış lazer ışınlarıyla, yani **optik cımbızlarla** tutulurlar. Bir objektif yüzlerce ya da binlerce cımbızı aynı anda oluşturabilir. Atomlar kare, üçgen, bal peteği gibi istenen 2B desene dizilebilir.
+
+- **İki kübit kapıları:** Atomlar kısa bir süre **Rydberg seviyesine** uyarılır. Bu seviyede dış elektron çekirdekten çok uzaktadır ve atomlar birbirini güçlü biçimde etkiler. Bir atom Rydberg seviyesindeyken komşusunun aynı seviyeye çıkması engellenir (**Rydberg blokajı**). Koşullu kapılar bu etki üzerine kurulur.
+- **Paralellik ve yeniden düzenleme:** Birbirinden uzak çiftlere aynı anda kapı uygulanabilir. Hareketli cımbızlarla atomlar hesap sırasında yer değiştirebilir.
+- **Atom kaybı ve yeniden doldurma:** Atomlar zaman zaman cımbızdan kaybolur. Bunun en yaygın nedeni vakumda kalan gaz moleküllerinin atomlara çarpmasıdır. 2025'te yayımlanan bir deneyde, 3 000'den fazla atomluk bir dizi, bir depodan sürekli taze atom getirilerek 2 saatten uzun süre dolu tutuldu. Diziye yeni atom eklenirken dizide saklanan kübitlerin kuantum durumu korundu.
+
+<h2 id="donanim-karsilastirma">Beş donanım platformunun karşılaştırması</h2>
+
+Bu modülde lazerle atom arasındaki fiziği doğrudan görebilmek için tuzaklı iyonlara ve nötr atomlara odaklandık. Kripto dersindeki kaynak tahminlerinde ve sanayi yol haritalarında geçen diğer üç büyük mimariyle (süperiletken, fotonik, silikon spin) birlikte büyük resim şöyle:
+
+<div class="table-wrap wide">
+
+| Platform | 2 kübit kapı süresi | 2 kübit kapı doğruluğu (örnek sonuçlar) | Bağlanabilirlik | Çalışma sıcaklığı | Güçlü yön / temel darboğaz |
+|---|---|---|---|---|---|
+| **Süperiletken** (transmon) | Onlarca ns (IBM Heron'da CZ ≈ 68 ns); eski cross-resonance kapılarda ~180–520 ns | ~%99,6–99,9 (IBM Heron cihazlarının medyanları) | En yakın komşu (2B ızgara) | ~10–20 mK (seyreltmeli soğutucu) | Çok hızlı kapılar, olgun üretim / kısa eşevrelilik süresi, kriyojenik kablolama |
+| **Tuzaklı iyon** | Onlarca–yüzlerce µs | %99,8 (Quantinuum H2, 2023); %99,97 (2025); %99,99'un üzeri (2025, ön baskı) | Zincirde herkes herkesle; büyük sistemlerde iyon taşıma (QCCD) | Ultra yüksek vakum; iyonlar lazerle mK düzeyine soğutulur | En yüksek doğruluk, uzun eşevrelilik / yavaş kapılar, taşıma süresi |
+| **Nötr atom** (Rydberg) | µs'nin altı | %99,35 (2024); %99,5 (60 atomda paralel, 2023); %99,85 (ham, 2026, ön baskı) | Hareketli cımbızlarla dinamik | Ultra yüksek vakum; atomlar lazerle µK düzeyine soğutulur | Binlerce atoma ölçekleme, paralel kapılar / atom kaybı, atom taşıma süresi |
+| **Fotonik** | Doğrudan karşılaştırılamaz: ölçüme dayalı (füzyon tabanlı) hesaplama | Foton kaybıyla sınırlı | Fiber ve dalga kılavuzlarıyla esnek | Çipler oda sıcaklığında; tek foton dedektörleri kriyojenik soğutma ister | Ağ uyumu, modülerlik / foton kaybı, yüksek kaynak ihtiyacı |
+| **Silikon spin** | ~100 ns (ör. 103 ns) | %99,5 (CNOT, 2022); %99,8'in üzeri (CPHASE, 2022); fabrikada üretilen cihazlarda %99'un üzeri (2025) | En yakın komşu (nanometre aralık) | ~20 mK; 1 K'nin üzerinde çalışma da gösterildi | Yarı iletken fabrikalarıyla uyum, yüksek yoğunluk / yük gürültüsü, kablolama |
+
+</div>
+
+<p class="muted small">Sayılar tek tek deneylerden alınmış örneklerdir: farklı cihazlarda, farklı ölçüm yöntemleriyle elde edildiler ve hiçbir cihaz bütün en iyi değerleri aynı anda göstermez. Alan çok hızlı ilerlediği için değerler Aralık 2026 itibarıyladır; kaynaklar sayfanın sonunda.</p>
+
+## Simülasyonda ne göreceksin?
+
+| Senaryo | Platform | Ne öğretiyor? |
+|---|---|---|
+| 1 · Süperpozisyon | İyon (1) | Hadamard: oku kutuptan ekvatora taşıyan lazer darbesi |
+| 2 · Girişim | İyon (1) | İki H birbirini götürür; sonuç kesin <span class="ket">&#124;0⟩</span> |
+| 3 · Bell durumu | İyon (2) | Ortak titreşim üzerinden dolanıklık |
+| 4 · GHZ | İyon (4) | Dolanıklığın zincir boyunca yayılması |
+| 5 · Grover | İyon (2) | Kâhin ve difüzyon; aranan cevap %100 |
+| 6 · 20 kübit bal peteği | Nötr atom (20 + yedek) | Paralel Rydberg kapıları, atom kaybı, yedek atomla doldurma |
+| 7 · Laboratuvardan gelen devre | İyon (1–5) | Kendi kurduğun devrenin kapı kapı lazerlerle uygulanması |
+
+Simülasyondaki bütün kuantum hesapları, sitenin Qiskit ile test edilen kuantum motoruyla yapılıyor. Bloch okları, olasılık çubukları ve dolanıklık bağları bu hesaplardan geliyor; elle çizilmiş animasyonlar değil.
+
+<Box kind="not" title="20 kübit bir tarayıcıda nasıl simüle edilebiliyor?">
+  <p>20 kübitlik bir durumun 2<sup>20</sup> ≈ 1 milyon genliği var. Simülasyon bunların hepsini saklamıyor: motor yalnızca <b>sıfırdan farklı genlikleri</b> tutuyor (seyrek durum vektörü). Bal peteği senaryosundaki GHZ devresinde her adımda en fazla iki genlik sıfırdan farklı (<span class="ket">&#124;00…0⟩</span> ve <span class="ket">&#124;11…1⟩</span>), bu yüzden hesap çok hafif. Bu, devrenin bir özelliği: 20 kübitin hepsine H uygulayan bir devre bir milyon genliğin hepsini sıfırdan farklı yapar ve bu yöntem hızla ağırlaşır.</p>
+  <p>Daha güçlü bir fikir de var: <b>Gottesman–Knill teoremi</b>. Sadece H, S, CNOT ve ölçümden oluşan devreler (stabilizer ya da Clifford devreleri), genlikleri hiç yazmadan, kübit sayısının karesiyle büyüyen bir bit tablosu izlenerek klasik bilgisayarda verimli simüle edilebilir; bu yöntem binlerce kübiti rahatça işler. Bu devreler kübitleri istenildiği kadar dolanık hâle getirebilir. Demek ki dolanıklık tek başına kuantum hızlanması için yeterli değil: GHZ ve Bell durumları klasik olarak kolay. Zorluk, T gibi Clifford dışı kapılar devreye girdiğinde başlar.</p>
+</Box>
+
+<Box kind="basit" title="Simülasyonun basitleştirdiği noktalar">
+  <ul>
+    <li><b>Zaman ölçeği:</b> Gerçek kapılar platforma göre mikrosaniyenin altından birkaç yüz mikrosaniyeye kadar, ölçümler ise yüzlerce mikrosaniyeden milisaniyelere kadar sürer. Simülasyonda her adım izlenebilsin diye birkaç saniyeye yayıldı.</li>
+    <li><b>Kapıların yapısı:</b> Gerçek cihazlar H ve CNOT'u doğrudan değil, kendi "doğal" kapılarının (belirli eksenler etrafında dönüşler, Mølmer–Sørensen ya da CZ kapısı) bir dizisiyle uygular. Simülasyon her kapıyı tek bir darbe olarak gösteriyor.</li>
+    <li><b>Parlak/karanlık durum:</b> Simülasyonda <span class="ket">|1⟩</span> parlıyor. Gerçekte hangi durumun parladığı kullanılan atom türüne ve kodlamaya bağlıdır.</li>
+    <li><b>Renkler:</b> Lazer renkleri gösterim içindir; gerçek dalga boylarını temsil etmez. Bazı lazerler morötesi ya da kızılötesidir ve gözle görülmez.</li>
+    <li><b>Atom kaybı:</b> Kayıp, simülasyonda uzaydan gelen bir parçacıkla gösteriliyor. Nötr atom sistemlerinde en yaygın neden vakumda kalan gaz molekülleriyle çarpışmadır. Yüksek enerjili kozmik parçacıklar ise asıl olarak süperiletken çipler için tartışılan bir hata kaynağıdır.</li>
+    <li><b>Kaybolan atomun bilgisi:</b> Senaryoda kaybolan atom henüz hesaba katılmamıştı, bu yüzden yerine konan yedek atom onu birebir karşılıyor. Dolanık bir atom kaybolsaydı bilgisi de giderdi. Bu bilgiyi kurtarmanın yolu kuantum hata düzeltmedir.</li>
+    <li><b>Yeniden doldurma yöntemi:</b> Simülasyonda yedek atom tek bir hareketli cımbızla taşınıyor. Aşağıda kaynakları verilen 2025 deneyinde atomlar optik örgü taşıyıcı bantlarla getirilip cımbızlara aktarıldı.</li>
+    <li><b>Bloch küreleri</b> fiziksel nesneler değildir; her kübitin matematiksel durumunu göstermek için atomların üzerine çizildi.</li>
+    <li><b>İyon titreşimi:</b> İki kübit kapısı sırasında bütün iyonlar aynı yönde ve gözle görülecek kadar büyük salınıyor. Gerçekte kapı genellikle zincirin belirli bir titreşim modunu kullanır ve yer değiştirmeler nanometre ölçeğindedir.</li>
+    <li><b>Nötr atom kapıları:</b> 20 kübit senaryosunda kapılar CNOT olarak etiketli. Nötr atom donanımının doğal iki kübit kapısı genellikle CZ'dir; CNOT, CZ'nin iki yanına tek kübit dönüşleri eklenerek elde edilir.</li>
+  </ul>
+</Box>
+
+<Quiz id="donanim" />
+
+<Sources items={[
+  { text: 'P. Krantz ve ark., "A quantum engineer\'s guide to superconducting qubits", Applied Physics Reviews 6, 021318 (2019)', href: 'https://doi.org/10.1063/1.5089550', note: 'süperiletken kübitler, seyreltmeli soğutucu' },
+  { text: 'E. van den Berg ve ark., "Probabilistic error cancellation with sparse Pauli–Lindblad models on noisy quantum processors" (2022)', href: 'https://arxiv.org/abs/2201.09866', note: 'ibm_hanoi CX kapıları 181–519 ns' },
+  { text: 'IBM Heron r3 (ibm_boston) kalibrasyon verisi: CZ 68 ns, medyan hata 0,00118; arXiv:2511.22158 ek D (2026)', href: 'https://arxiv.org/abs/2511.22158' },
+  { text: 'IBM Heron (ibm_torino) kalibrasyon verisi: CZ medyan hatası 3,8×10⁻³; arXiv:2504.15187 ek B (2025)', href: 'https://arxiv.org/abs/2504.15187' },
+  { text: 'S. A. Moses ve ark., "A Race Track Trapped-Ion Quantum Processor", Physical Review X 13, 041052 (2023)', href: 'https://doi.org/10.1103/PhysRevX.13.041052', note: 'Quantinuum H2, ortalama 2 kübit hatası 1,84×10⁻³' },
+  { text: 'C. M. Löschnauer ve ark., "Scalable, high-fidelity all-electronic control of trapped-ion qubits", PRX Quantum 6, 040313 (2025)', href: 'https://arxiv.org/abs/2407.07694', note: '%99,97' },
+  { text: 'A. C. Hughes ve ark., "Trapped-ion two-qubit gates with >99.99% fidelity without ground-state cooling" (2025, ön baskı)', href: 'https://arxiv.org/abs/2510.17286' },
+  { text: 'S. J. Evered ve ark., "High-fidelity parallel entangling gates on a neutral-atom quantum computer", Nature 622, 268–272 (2023)', href: 'https://doi.org/10.1038/s41586-023-06481-y', note: '%99,5, 60 atomda paralel' },
+  { text: 'A. G. Radnaev ve ark., "A universal neutral-atom quantum computer with individual optical addressing and non-destructive readout" (2024)', href: 'https://arxiv.org/abs/2408.08288', note: 'CZ %99,35' },
+  { text: 'S. J. Evered ve ark., "High-fidelity entangling gates and nonlocal circuits with neutral atoms" (2026, ön baskı)', href: 'https://arxiv.org/abs/2604.25987', note: 'ham CZ %99,854' },
+  { text: 'S. Bartolucci ve ark., "Fusion-based quantum computation", Nature Communications 14, 912 (2023)', href: 'https://doi.org/10.1038/s41467-023-36493-1', note: 'fotonik, füzyon tabanlı hesaplama' },
+  { text: 'A. Noiri ve ark., "Fast universal quantum control above the fault-tolerance threshold in silicon", Nature 601, 338–342 (2022)', href: 'https://arxiv.org/abs/2108.02626', note: 'CNOT %99,5, 103 ns' },
+  { text: 'A. R. Mills ve ark., "Two-qubit silicon quantum processor with operation fidelity exceeding 99%", Science Advances 8, eabn5130 (2022)', href: 'https://doi.org/10.1126/sciadv.abn5130' },
+  { text: 'P. Steinacker ve ark., "Industry-compatible silicon spin-qubit unit cells exceeding 99% fidelity", Nature (2025)', href: 'https://doi.org/10.1038/s41586-025-09531-9' },
+  { text: 'C. H. Yang ve ark., "Operation of a silicon quantum processor unit cell above one kelvin", Nature 580, 350–354 (2020)', href: 'https://doi.org/10.1038/s41586-020-2171-6' },
+  { text: 'G. Burkard, T. D. Ladd, A. Pan, J. M. Nichol, J. R. Petta, "Semiconductor spin qubits", Reviews of Modern Physics 95, 025003 (2023)', href: 'https://doi.org/10.1103/RevModPhys.95.025003' },
+  { text: 'C. D. Bruzewicz, J. Chiaverini, R. McConnell, J. M. Sage, "Trapped-ion quantum computing: Progress and challenges", Applied Physics Reviews 6, 021314 (2019)', href: 'https://doi.org/10.1063/1.5088164', note: 'tuzaklı iyon kübitleri, kapılar, durum algılama' },
+  { text: 'K. Mølmer, A. Sørensen, "Multiparticle entanglement of hot trapped ions", Physical Review Letters 82, 1835 (1999)', href: 'https://doi.org/10.1103/PhysRevLett.82.1835', note: 'Mølmer–Sørensen kapısı' },
+  { text: 'M. Saffman, T. G. Walker, K. Mølmer, "Quantum information with Rydberg atoms", Reviews of Modern Physics 82, 2313 (2010)', href: 'https://doi.org/10.1103/RevModPhys.82.2313', note: 'Rydberg blokajı ve kapıları' },
+  { text: 'D. Bluvstein ve ark., "Logical quantum processor based on reconfigurable atom arrays", Nature 626, 58–65 (2024)', href: 'https://doi.org/10.1038/s41586-023-06927-3', note: 'yeniden düzenlenebilir atom dizileri, 280 fiziksel kübit' },
+  { text: 'N.-C. Chiu ve ark., "Continuous operation of a coherent 3,000-qubit system", Nature 646, 1075–1080 (2025)', href: 'https://doi.org/10.1038/s41586-025-09596-6', note: 'sürekli atom yeniden doldurma' },
+  { text: 'D. Gottesman, "The Heisenberg Representation of Quantum Computers" (1998)', href: 'https://arxiv.org/abs/quant-ph/9807006', note: 'Gottesman–Knill teoremi' },
+  { text: 'S. Aaronson, D. Gottesman, "Improved simulation of stabilizer circuits", Physical Review A 70, 052328 (2004)', href: 'https://doi.org/10.1103/PhysRevA.70.052328', note: 'binlerce kübitlik stabilizer simülasyonu' },
+  { text: 'M. McEwen ve ark., "Resolving catastrophic error bursts from cosmic rays in large arrays of superconducting qubits", Nature Physics 18, 107–111 (2022)', href: 'https://arxiv.org/abs/2104.05219', note: 'kozmik ışınların süperiletken kübitlere etkisi' },
+]} />
+

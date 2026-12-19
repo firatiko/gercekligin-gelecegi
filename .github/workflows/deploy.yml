@@ -1,0 +1,64 @@
+# Her main gönderiminde: testleri ve Qiskit defterlerini çalıştır, siteyi derle, GitHub Pages'e yayınla.
+# Depo ayarlarında: Settings → Pages → Source: "GitHub Actions" seçilmeli.
+name: Test ve yayın
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Kuantum motoru testleri (Qiskit referanslarıyla)
+        run: npm test
+      - name: Siteyi derle
+        run: npm run build
+        env:
+          # Kendi alan adını kullanıyorsan BASE_PATH'i "/" yap ve SITE_URL'i güncelle
+          BASE_PATH: /${{ github.event.repository.name }}/
+          SITE_URL: https://${{ github.repository_owner }}.github.io
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: dist
+
+  notebooks:
+    # Qiskit defterlerini baştan sona çalıştırır; bir hücre hata verirse iş başarısız olur.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install "qiskit>=2.0" qiskit-aer scipy matplotlib nbformat nbconvert ipykernel
+      - name: Defterleri çalıştır
+        run: python scripts/make_notebooks.py --run
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: [build, notebooks]
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,81 @@
+---
+/** Kuantum Fourier dönüşümü: giriş ve çıkış genliklerini "saat kolları" olarak göster. */
+import { QFTL } from '../../lib/labtext';
+import { getLang } from '../../lib/i18n';
+const t = QFTL[getLang(Astro.url)];
+---
+<div class="lab" data-lab="qft">
+  <div class="lab-head"><span class="lab-title">{t.title}</span><span class="lab-tag">{t.tag}</span></div>
+  <div class="controls">
+    <label class="sel">{t.n}: <select data-n><option>3</option><option selected>4</option></select></label>
+    <label class="sel">{t.input}: <select data-mode><option value="basis">{t.basis}</option><option value="per">{t.periodic}</option></select></label>
+  </div>
+  <div class="slider" data-row="x"><label>{t.x}</label><input data-x type="range" min="0" max="15" value="1"><output></output></div>
+  <div class="slider" data-row="r" hidden><label>{t.r}</label><input data-r type="range" min="1" max="8" value="4"><output></output></div>
+  <div class="slider" data-row="o" hidden><label>{t.shift}</label><input data-o type="range" min="0" max="7" value="0"><output></output></div>
+  <p class="st">{t.inT}</p>
+  <canvas class="ph" data-in></canvas>
+  <p class="st">{t.outT}</p>
+  <canvas class="ph" data-out></canvas>
+  <p class="hint">{t.clock}</p>
+  <div class="readout" data-note aria-live="polite"></div>
+</div>
+
+<style>
+  .sel { display: inline-flex; align-items: center; gap: .4rem; font-size: .93rem; }
+  .sel select { background: #10172a; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: .35rem .5rem; font: inherit; }
+  .st { font-size: .85rem; color: var(--muted); margin: .7rem 0 .3rem; }
+  .ph { width: 100%; height: 92px; display: block; background: rgba(0,0,0,.22); border: 1px solid var(--line); border-radius: 10px; }
+  .slider { max-width: 520px; }
+</style>
+
+<script>
+  import { QState, qft } from '../../lib/quantum';
+  import { prepCanvas } from '../../lib/charts';
+  import { phaseHue } from '../../lib/bloch-canvas';
+  import { QFTL } from '../../lib/labtext';
+  const t = QFTL[document.documentElement.lang === 'en' ? 'en' : 'tr'];
+
+  function phasors(c: HTMLCanvasElement, amps: [number, number][]) {
+    const { ctx, w, h } = prepCanvas(c), N = amps.length, cw = w / N, R = Math.min(cw * 0.38, (h - 22) / 2 - 2);
+    const mx = Math.max(1e-9, ...amps.map(([a, b]) => Math.hypot(a, b)));
+    for (let k = 0; k < N; k++) {
+      const cx = cw * k + cw / 2, cy = (h - 18) / 2 + 2, [re, im] = amps[k], m = Math.hypot(re, im) / mx;
+      ctx.strokeStyle = 'rgba(150,170,255,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+      if (m > 1e-6) {
+        const ang = Math.atan2(im, re), col = `hsl(${phaseHue(re, im)},90%,62%)`;
+        ctx.fillStyle = col.replace('hsl', 'hsla').replace(')', ',.18)'); ctx.beginPath(); ctx.arc(cx, cy, R * m, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(ang) * R * m, cy - Math.sin(ang) * R * m); ctx.stroke();
+      }
+      ctx.fillStyle = '#c5cfee'; ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'center'; ctx.fillText(String(k), cx, h - 4);
+    }
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-lab="qft"]')) {
+    const g = (s: string) => root.querySelector<HTMLInputElement>(s)!;
+    const nSel = root.querySelector<HTMLSelectElement>('[data-n]')!, mode = root.querySelector<HTMLSelectElement>('[data-mode]')!;
+    const render = () => {
+      const n = +nSel.value, N = 1 << n;
+      g('[data-x]').max = String(N - 1); g('[data-r]').max = String(N / 2); g('[data-o]').max = String(Math.max(0, +g('[data-r]').value - 1));
+      if (+g('[data-x]').value > N - 1) g('[data-x]').value = String(N - 1);
+      if (+g('[data-o]').value > +g('[data-o]').max) g('[data-o]').value = g('[data-o]').max;
+      const per = mode.value === 'per';
+      (root.querySelector('[data-row="x"]') as HTMLElement).hidden = per;
+      (root.querySelector('[data-row="r"]') as HTMLElement).hidden = !per;
+      (root.querySelector('[data-row="o"]') as HTMLElement).hidden = !per;
+      for (const s of ['x', 'r', 'o']) (g(`[data-${s}]`).nextElementSibling as HTMLOutputElement).textContent = g(`[data-${s}]`).value;
+      const amps: [number, number][] = Array.from({ length: N }, () => [0, 0]);
+      if (!per) amps[+g('[data-x]').value] = [1, 0];
+      else { const r = +g('[data-r]').value, o = +g('[data-o]').value, idx: number[] = []; for (let k = o; k < N; k += r) idx.push(k); idx.forEach((k) => (amps[k] = [1 / Math.sqrt(idx.length), 0])); }
+      const st = QState.fromAmplitudes(n, amps);
+      phasors(root.querySelector('[data-in]')!, st.dense());
+      qft(st, Array.from({ length: n }, (_, i) => i));
+      phasors(root.querySelector('[data-out]')!, st.dense());
+      root.querySelector('[data-note]')!.textContent = per ? t.perNote(+g('[data-r]').value, N) : t.basisNote(+g('[data-x]').value, N);
+    };
+    [nSel, mode].forEach((e) => e.addEventListener('change', render));
+    ['[data-x]', '[data-r]', '[data-o]'].forEach((s) => g(s).addEventListener('input', render));
+    const ro = new ResizeObserver(() => render()); root.querySelectorAll('canvas').forEach((c) => ro.observe(c));
+    render();
+  }
+</script>

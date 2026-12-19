@@ -1,0 +1,47 @@
+---
+layout: ../../layouts/Lesson.astro
+title: Gürültü ve eşevresizlik laboratuvarı
+description: Yoğunluk matrisi, T₁ gevşemesi, T₂ faz bozulması, depolarizasyon ve ölçüm gürültüsünün kübit durumunu nasıl bozduğunu canlı izle.
+module: Laboratuvar
+moduleHref: laboratuvar/
+step: İleri laboratuvar
+prev: { href: laboratuvar/, title: "Laboratuvar: kendi devreni kur" }
+next: { href: algoritmalar/hata-duzeltme/, title: "Kuantum hata düzeltme (QEC) ve yüzey kodu" }
+notebook: 11-noise-decoherence.ipynb
+updated: 7 Aralık 2026
+---
+import NoiseLab from '../../components/labs/NoiseLab.astro';
+import Box from '../../components/Box.astro';
+import Sources from '../../components/Sources.astro';
+import Quiz from '../../components/Quiz.astro';
+
+## İdeal devreden gerçek donanıma
+
+Önceki laboratuvarda her kapı mükemmeldi ve kübit hiçbir zaman çevresiyle etkileşmiyordu. Gerçek bir kuantum işlemcide ise her mikrosaniye ve her kapı darbesi, kübitin durumunu çevreyle (kontrol kabloları, termal fotonlar, vakumdaki titreşimler) karıştırır.
+
+Bu yüzden gürültülü bir sistemi artık tek bir durum vektörü <span class="ket">|ψ⟩</span> ile değil, bir **yoğunluk matrisi** <span class="ket">ρ</span> ile tanımlarız. Saflık <span class="ket">Tr(ρ²)</span> ideal durumda 1'dir; gürültü arttıkça küçülür ve Bloch vektörü kürenin yüzeyinden merkeze doğru kısalır.
+
+<NoiseLab />
+
+## Dört temel hata kanalı
+
+1. **Enerji gevşemesi (<span class="ket">T₁</span>):** Uyarılmış <span class="ket">|1⟩</span> durumundaki kübitin çevreye enerji vererek <span class="ket">|0⟩</span> taban durumuna düşmesi. Süre uzadıkça olasılık <span class="ket">e^(−t/T₁)</span> ile azalır.
+2. **Saf faz bozulması (<span class="ket">T_φ</span> ve <span class="ket">T₂</span>):** <span class="ket">|0⟩</span> ve <span class="ket">|1⟩</span> olasılıklarını değiştirmeden aralarındaki bağıl fazı siler. Yoğunluk matrisindeki köşegen dışı terimler sıfırlanır ve girişim yok olur. Fiziksel olarak <span class="ket">1/T₂ = 1/(2T₁) + 1/T_φ</span> olduğundan <span class="ket">T₂ ≤ 2·T₁</span> sınırı her zaman geçerlidir.
+3. **Depolarizasyon (<span class="ket">p</span>):** Kapı uygulanırken rastgele X, Y ya da Z hatası oluşması; durumu tamamen karışık <span class="ket">I/d</span> durumuna doğru iter.
+4. **Ölçüm (readout) hatası:** Son aşamada dedektörün 0'ı 1 ya da 1'i 0 okuması.
+
+<Box kind="basit">
+  <ul>
+    <li><b>Markoviyen gürültü:</b> Gerçek işlemcilerde 1/f yük gürültüsü, sızıntı (leakage) ve komşu kübitler arası çapraz konuşma (crosstalk) gibi zamanla ilişkili hatalar da bulunur; bu laboratuvar standart belleksiz Kraus kanallarını modeller.</li>
+    <li><b>Adım modeli:</b> Seçtiğin toplam süre kapı sayısına eşit bölünür ve her adımda iki kübite de T₁/T₂ uygulanır. Depolarizasyon olasılığı p ise bölünmez: her kapıdan sonra tam olarak uygulanır (CNOT'tan sonra iki kübite ayrı ayrı). İki kübitte tek kübit kapıları q0'a etki eder.</li>
+    <li><b>Depolarizasyon tanımı:</b> Burada p, X, Y ve Z hatalarının toplam olasılığıdır (her biri p/3, Nielsen–Chuang tanımı). Qiskit'in <code>depolarizing_error(λ, 1)</code> fonksiyonu ise λ ile tamamen karışık duruma karıştırır; ikisi λ = 4p/3 ile eşleşir. Bu laboratuvarın sonuçları, aynı kanallarla kurulan Qiskit yoğunluk matrisi hesabıyla otomatik testlerde karşılaştırılır.</li>
+  </ul>
+</Box>
+
+<Quiz id="noise" />
+
+<Sources items={[
+  { text: 'M. A. Nielsen, I. L. Chuang, Quantum Computation and Quantum Information, Cambridge University Press (2010)', href: 'https://doi.org/10.1017/CBO9780511976667', note: 'Bölüm 8: Kuantum gürültüsü' },
+  { text: 'J. Preskill, "Quantum Computing in the NISQ era and beyond", Quantum 2, 79 (2018)', href: 'https://doi.org/10.22331/q-2018-08-06-79' },
+  { text: 'P. Krantz ve ark., "A quantum engineer\'s guide to superconducting qubits", Applied Physics Reviews 6, 021318 (2019)', href: 'https://doi.org/10.1063/1.5089550' },
+]} />

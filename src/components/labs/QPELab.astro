@@ -1,0 +1,66 @@
+---
+/** Faz kestirimi: U = P(2πφ), özdurum |1⟩, t sayma kübiti. */
+import { QPEL } from '../../lib/labtext';
+import { getLang } from '../../lib/i18n';
+const t = QPEL[getLang(Astro.url)];
+---
+<div class="lab" data-lab="qpe">
+  <div class="lab-head"><span class="lab-title">{t.title}</span><span class="lab-tag">{t.tag}</span></div>
+  <div class="slider"><label>{t.phi}</label><input data-phi type="range" min="0" max="0.999" step="0.001" value="0.3125"><output></output></div>
+  <div class="slider"><label>{t.t}</label><input data-t type="range" min="2" max="8" step="1" value="4"><output></output></div>
+  <div class="controls">
+    <button class="btn small" data-set="0.25">φ = 1/4</button>
+    <button class="btn small" data-set="0.3125">φ = 5/16</button>
+    <button class="btn small" data-set="0.333333">φ = 1/3</button>
+    <button class="btn small" data-set="0.7">φ = 0.7</button>
+    <button class="btn small primary" data-measure>{t.measure}</button>
+  </div>
+  <p class="st">{t.dist}</p>
+  <canvas class="plot" data-plot></canvas>
+  <div class="readout" aria-live="polite">
+    <div>{t.best}: <b data-best></b> · {t.est}: <b data-est></b> · {t.err}: <b data-err></b></div>
+    <div class="muted" data-note></div>
+    <div data-got></div>
+  </div>
+</div>
+<style>
+  .st { font-size: .85rem; color: var(--muted); margin: .6rem 0 .3rem; }
+  .plot { width: 100%; height: 200px; display: block; background: rgba(0,0,0,.22); border: 1px solid var(--line); border-radius: 10px; margin-bottom: .8rem; }
+  .slider { grid-template-columns: 9rem 1fr 4.5rem; max-width: 620px; }
+</style>
+<script>
+  import { runCircuit } from '../../lib/quantum';
+  import { qpeSteps, registerDistribution } from '../../lib/algorithms';
+  import { drawBars } from '../../lib/charts';
+  import { QPEL } from '../../lib/labtext';
+  const t = QPEL[document.documentElement.lang === 'en' ? 'en' : 'tr'];
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-lab="qpe"]')) {
+    const phi = root.querySelector<HTMLInputElement>('[data-phi]')!, tt = root.querySelector<HTMLInputElement>('[data-t]')!, plot = root.querySelector<HTMLCanvasElement>('[data-plot]')!;
+    let P = new Float64Array(0), got: number | null = null;
+    const render = () => {
+      const T = +tt.value, f = +phi.value, Q = 1 << T;
+      (phi.nextElementSibling as HTMLOutputElement).textContent = f.toFixed(3);
+      (tt.nextElementSibling as HTMLOutputElement).textContent = String(T);
+      P = registerDistribution(runCircuit(T + 1, qpeSteps(T, f)), Array.from({ length: T }, (_, i) => i));
+      let b = 0; for (let y = 1; y < Q; y++) if (P[y] > P[b]) b = y;
+      drawBars(plot, Array.from(P, (p) => [Math.sqrt(p), 0] as [number, number]), { probs: true, max: 1, highlight: got !== null ? new Set([got]) : undefined,
+        labels: Q <= 32 ? Array.from({ length: Q }, (_, i) => String(i)) : undefined, valueText: (i) => (P[i] > 0.02 ? Math.round(P[i] * 100) + '%' : ''),
+        colors: () => '#9b7bff' });
+      const est = b / Q, err = Math.min(Math.abs(est - f), 1 - Math.abs(est - f));
+      root.querySelector('[data-best]')!.textContent = `y = ${b} (${b.toString(2).padStart(T, '0')}) · %${(P[b] * 100).toFixed(1)}`;
+      root.querySelector('[data-est]')!.textContent = est.toFixed(4);
+      root.querySelector('[data-err]')!.textContent = err.toFixed(4);
+      root.querySelector('[data-note]')!.textContent = P[b] > 0.9999 ? t.exact : t.approx;
+      root.querySelector('[data-got]')!.textContent = got !== null ? `${t.got}: y = ${got} → φ ≈ ${(got / Q).toFixed(4)}` : '';
+    };
+    phi.addEventListener('input', () => { got = null; render(); });
+    tt.addEventListener('input', () => { got = null; render(); });
+    root.querySelectorAll<HTMLButtonElement>('[data-set]').forEach((b) => b.addEventListener('click', () => { phi.value = b.dataset.set!; got = null; render(); }));
+    root.querySelector('[data-measure]')!.addEventListener('click', () => {
+      let r = Math.random(), acc = 0, y = 0; for (; y < P.length; y++) { acc += P[y]; if (r < acc) break; } got = Math.min(y, P.length - 1); render();
+    });
+    new ResizeObserver(() => render()).observe(plot);
+    render();
+  }
+</script>

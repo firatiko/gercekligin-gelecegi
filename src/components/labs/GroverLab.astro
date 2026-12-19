@@ -1,0 +1,100 @@
+---
+/** Grover araması: kâhin ve difüzyonu ayrı ayrı uygula, ortalama çizgisini izle. */
+import { GROVER } from '../../lib/labtext';
+import { getLang } from '../../lib/i18n';
+const t = GROVER[getLang(Astro.url)];
+---
+<div class="lab" data-lab="grover">
+  <div class="lab-head"><span class="lab-title">{t.title}</span><span class="lab-tag">{t.tag}</span></div>
+  <div class="controls">
+    <label class="sel">{t.n}: <select data-n><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+    <label class="sel">{t.marked}: <select data-m></select></label>
+    <span class="muted" style="font-size:.85rem">{t.clickHint}</span>
+  </div>
+  <div class="controls">
+    <button class="btn small" data-oracle>{t.oracle}</button>
+    <button class="btn small" data-diffuse>{t.diffuse}</button>
+    <button class="btn small primary" data-iter>{t.iter}</button>
+    <button class="btn small" data-best>{t.best}</button>
+    <button class="btn small" data-reset>{t.reset}</button>
+    <button class="btn small" data-measure>{t.measure}</button>
+  </div>
+  <p class="st">{t.amps}</p>
+  <canvas class="plot" data-plot></canvas>
+  <div class="g2">
+    <div class="readout" aria-live="polite">
+      <div>{t.iterN}: <b data-k>0</b> · {t.optimal}: <b data-opt></b></div>
+      <div>{t.success}: <b data-p></b></div>
+      <div class="muted" data-msg></div>
+    </div>
+    <div>
+      <p class="st" style="margin-top:0">{t.curve}</p>
+      <canvas class="curve" data-curve></canvas>
+    </div>
+  </div>
+</div>
+
+<style>
+  .sel { display: inline-flex; align-items: center; gap: .4rem; font-size: .93rem; }
+  .sel select { background: #10172a; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: .35rem .5rem; font: inherit; }
+  .st { font-size: .85rem; color: var(--muted); margin: .6rem 0 .3rem; }
+  .plot { width: 100%; height: 220px; display: block; background: rgba(0,0,0,.22); border: 1px solid var(--line); border-radius: 10px; margin-bottom: .8rem; cursor: pointer; }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+  @media (max-width: 700px) { .g2 { grid-template-columns: 1fr; } }
+  .curve { width: 100%; height: 130px; display: block; background: rgba(0,0,0,.22); border: 1px solid var(--line); border-radius: 10px; }
+</style>
+
+<script>
+  import { QState, applyStep } from '../../lib/quantum';
+  import { groverOptimalK, groverSuccess } from '../../lib/algorithms';
+  import { drawBars, prepCanvas } from '../../lib/charts';
+  import { GROVER } from '../../lib/labtext';
+  const t = GROVER[document.documentElement.lang === 'en' ? 'en' : 'tr'];
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-lab="grover"]')) {
+    const nSel = root.querySelector<HTMLSelectElement>('[data-n]')!, mSel = root.querySelector<HTMLSelectElement>('[data-m]')!;
+    const plot = root.querySelector<HTMLCanvasElement>('[data-plot]')!, curve = root.querySelector<HTMLCanvasElement>('[data-curve]')!;
+    let n = 3, m = 5, st = new QState(3), k = 0, half = false, msg = '', hit: number | null = null;
+    const q = () => Array.from({ length: n }, (_, i) => i);
+    const fillM = () => { mSel.innerHTML = ''; for (let x = 0; x < 1 << n; x++) mSel.insertAdjacentHTML('beforeend', `<option value="${x}">${x} (${x.toString(2).padStart(n, '0')})</option>`); m = Math.min(m, (1 << n) - 1); mSel.value = String(m); };
+    const reset = () => { st = applyStep(new QState(n), { t: 'H', q: q() }); k = 0; half = false; msg = ''; hit = null; render(); };
+    const oracle = () => { applyStep(st, { t: 'ORACLE', q: q(), marked: [m] }); half = true; msg = t.afterOracle; hit = null; };
+    const diffuse = () => { applyStep(st, { t: 'DIFFUSE', q: q() }); if (half) k++; half = false; msg = t.afterDiffuse; hit = null; if (k > groverOptimalK(1 << n)) msg = t.over; };
+    const render = () => {
+      const N = 1 << n, amps = st.dense();
+      const mean = amps.reduce((s, a) => s + a[0], 0) / N;
+      drawBars(plot, amps, { signed: true, mean, max: 1, highlight: hit !== null ? new Set([hit]) : undefined,
+        labels: N <= 16 ? Array.from({ length: N }, (_, i) => i.toString(2).padStart(n, '0')) : undefined,
+        colors: (i) => (i === m ? '#ff8a3d' : amps[i][0] >= 0 ? '#4da3ff' : '#ff6b8a') });
+      root.querySelector('[data-k]')!.textContent = String(k) + (half ? ' + ①' : '');
+      root.querySelector('[data-opt]')!.textContent = String(groverOptimalK(N));
+      root.querySelector('[data-p]')!.textContent = (st.prob(m) * 100).toFixed(1) + '%';
+      root.querySelector('[data-msg]')!.textContent = msg;
+      // başarı eğrisi
+      const { ctx, w, h } = prepCanvas(curve), K = Math.max(6, groverOptimalK(N) * 2 + 1), pad = 16;
+      ctx.strokeStyle = 'rgba(150,170,255,.35)'; ctx.beginPath(); ctx.moveTo(pad, h - pad); ctx.lineTo(w - 6, h - pad); ctx.stroke();
+      ctx.strokeStyle = '#9b7bff'; ctx.lineWidth = 2; ctx.beginPath();
+      for (let i = 0; i <= 200; i++) { const kk = (i / 200) * K, x = pad + (kk / K) * (w - pad - 10), y = h - pad - groverSuccess(N, 1, kk) * (h - 2 * pad); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      ctx.stroke(); ctx.lineWidth = 1;
+      for (let kk = 0; kk <= K; kk++) { const x = pad + (kk / K) * (w - pad - 10), y = h - pad - groverSuccess(N, 1, kk) * (h - 2 * pad);
+        ctx.fillStyle = kk === k ? '#35e8ff' : 'rgba(197,207,238,.6)'; ctx.beginPath(); ctx.arc(x, y, kk === k ? 5 : 2.5, 0, 7); ctx.fill();
+        ctx.fillStyle = '#9aa5c7'; ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'center'; if (K <= 14 || kk % 2 === 0) ctx.fillText(String(kk), x, h - 3); }
+    };
+    nSel.addEventListener('change', () => { n = +nSel.value; fillM(); reset(); });
+    mSel.addEventListener('change', () => { m = +mSel.value; reset(); });
+    plot.addEventListener('click', (e) => {
+      const r = plot.getBoundingClientRect(), N = 1 << n, i = Math.floor(((e.clientX - r.left - 8) / (r.width - 16)) * N);
+      if (i >= 0 && i < N) { m = i; mSel.value = String(i); reset(); }
+    });
+    root.querySelector('[data-oracle]')!.addEventListener('click', () => { if (!half) oracle(); render(); });
+    root.querySelector('[data-diffuse]')!.addEventListener('click', () => { diffuse(); render(); });
+    root.querySelector('[data-iter]')!.addEventListener('click', () => { if (!half) oracle(); diffuse(); render(); });
+    root.querySelector('[data-best]')!.addEventListener('click', () => { reset(); for (let i = 0; i < groverOptimalK(1 << n); i++) { oracle(); diffuse(); } msg = ''; render(); });
+    root.querySelector('[data-reset]')!.addEventListener('click', reset);
+    root.querySelector('[data-measure]')!.addEventListener('click', () => {
+      hit = st.sample(); msg = `${t.got}: ${hit} (${hit.toString(2).padStart(n, '0')}) · ${hit === m ? t.found : t.miss}`; render();
+    });
+    const ro = new ResizeObserver(() => render()); ro.observe(plot); ro.observe(curve);
+    fillM(); reset();
+  }
+</script>

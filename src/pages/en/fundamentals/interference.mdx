@@ -1,0 +1,66 @@
+---
+layout: ../../../layouts/Lesson.astro
+title: Interference
+description: Amplitudes are not probabilities; they have signs and phases. That is why they can reinforce or cancel each other. All the power of quantum algorithms comes from here.
+module: Fundamentals
+moduleHref: en/fundamentals/
+step: Lesson 3 / 4
+prev: { href: en/fundamentals/measurement/, title: Superposition and measurement }
+next: { href: en/fundamentals/entanglement/, title: Entanglement }
+notebook: 03-interference.ipynb
+updated: 1 December 2026
+---
+import InterferenceLab from '../../../components/labs/InterferenceLab.astro';
+import Box from '../../../components/Box.astro';
+import Sources from '../../../components/Sources.astro';
+import Quiz from '../../../components/Quiz.astro';
+
+## Hadamard twice
+
+Apply an H gate to <span class="ket">|0⟩</span> and you get a 50–50 superposition. Measuring this state is like tossing a coin. So what happens if you apply **one more H** to this random-looking state? Intuition says "still random". But the result is <span class="ket">|0⟩</span> with certainty.
+
+Let us go step by step with matrices. <span class="ket">H|0⟩ = (|0⟩ + |1⟩)/√2</span> and <span class="ket">H|1⟩ = (|0⟩ − |1⟩)/√2</span>. Then:
+
+<div class="math">H·H|0⟩ = (1/√2)·[H|0⟩ + H|1⟩] = ½·[(|0⟩ + |1⟩) + (|0⟩ − |1⟩)] = |0⟩</div>
+
+There are two paths to <span class="ket">|0⟩</span> and both contributions are +½, so they add up: **constructive interference**. There are also two paths to <span class="ket">|1⟩</span>, but the contributions are +½ and −½ and cancel: **destructive interference**.
+
+This could never happen with probabilities. Probabilities are always positive and can only add up. Amplitudes can be negative or complex, so they can **cancel** each other.
+
+## Set the phase yourself
+
+Put a phase gate <span class="ket">P(φ) = diag(1, e<sup>iφ</sup>)</span> between the two H gates. This gate turns the phase of the <span class="ket">|1⟩</span> component of the first superposition but does not change the measurement probabilities. The amplitudes after the last H are:
+
+<div class="math">(1 + e<sup>iφ</sup>)/2 for |0⟩ &nbsp;&nbsp;·&nbsp;&nbsp; (1 − e<sup>iφ</sup>)/2 for |1⟩ &nbsp;&nbsp;⇒&nbsp;&nbsp; P(0) = cos²(φ/2)</div>
+
+<InterferenceLab />
+
+Slide φ from 0 to 180°. In step 3 the measurement probabilities do not change at all (the bar heights stay the same, only the colour, the phase, changes). But in step 4 the result moves from certainly 0 to certainly 1. The second gate turns the phase into a measurable probability.
+
+This experiment is the qubit version of the **Mach–Zehnder interferometer** built with light: a beam splitter (H), a path difference (phase) in one of the two arms and a second beam splitter (H). As you change the length of one arm, the light moves from one detector to the other.
+
+## Why do algorithms work?
+
+Designing a quantum algorithm roughly means: build the circuit so that **the amplitudes of the paths leading to wrong answers cancel and those leading to the right answer reinforce each other**. A measurement then gives the right answer with high probability.
+
+- The **Deutsch–Jozsa** algorithm contains almost exactly the experiment above. A property of a function is written into phases and the final H gates turn these phases into a definite measurement result.
+- **Grover's search** makes the amplitude of the answer a little larger at each step ("amplitude amplification").
+- **Shor's algorithm** uses the interference of the quantum Fourier transform to find a period. You can run it in the <a href="../../crypto/">Quantum and Crypto</a> lesson.
+
+<Box kind="dikkat">
+  <p>"A quantum computer tries all the answers at once, that is why it is fast" is a very common claim, but it is wrong. Superposition alone gives no speed-up: when you measure you get just one random result. The speed-up appears only for particular problems where interference can be arranged to cancel the wrong answers. This is why quantum computers do not speed up every task.</p>
+</Box>
+
+<Box kind="basit">
+  <ul>
+    <li>On real devices phases drift randomly over time (<b>decoherence</b>). As the drift grows the interference weakens and the results become noisy. The lab here assumes a perfect, noise-free qubit. Noise and error correction are the subject of Phase 3.</li>
+  </ul>
+</Box>
+
+<Quiz id="girisim" />
+
+<Sources items={[
+  { text: 'M. A. Nielsen, I. L. Chuang, Quantum Computation and Quantum Information, Cambridge University Press (2010)', href: 'https://doi.org/10.1017/CBO9780511976667', note: 'Sections 1.4.3–1.4.4 (Deutsch and Deutsch–Jozsa), Chapter 6 (Grover), Chapter 5 (QFT and Shor)' },
+  { text: 'D. Deutsch, R. Jozsa, "Rapid solution of problems by quantum computation", Proc. R. Soc. Lond. A 439, 553–558 (1992)', href: 'https://doi.org/10.1098/rspa.1992.0167' },
+  { text: 'S. Aaronson, "The Limits of Quantum Computers", Scientific American 298(3), 62–69 (2008)', href: 'https://doi.org/10.1038/scientificamerican0308-62', note: 'on the "it tries everything at once" misconception' },
+]} />

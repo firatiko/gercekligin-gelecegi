@@ -1,0 +1,185 @@
+---
+/** 3D donanım simülasyonu sayfası (iki dilli, tam ekran). */
+import { site, SITE as CFG } from '../site.config';
+import { getLang, localPath } from '../lib/i18n';
+import { u } from '../lib/url';
+import '@fontsource-variable/inter';
+const lang = getLang(Astro.url);
+const SITE = site(lang);
+const back = u(localPath('donanim/', lang));
+const simPath = localPath('donanim/simulasyon/', lang);
+const T = {
+  tr: {
+    title: '3D Kuantum İşlemci Simülasyonu', control: 'Kontrol', controlT: 'Kontrol paneli (1)', state: 'Durum', stateT: 'Durum paneli (2)', circ: 'Devre', circT: 'Devre (3)',
+    back: 'Siteye dön', cinema: 'Sinema modu', cinemaT: 'Sinema modu: tüm panelleri gizle (H)', head: 'Kuantum İşlemcinin İçinden', min: 'Küçült', hide: 'Gizle',
+    play: '▶ Oynat', step: '⏭ Adım', reset: '↺ Sıfırla', speed: 'Hız', legend: 'Gösterge',
+    lg: ['Pompa (hazırlama)', 'Tek kübit kapısı', 'İki kübit kapısı', 'Ölçüm / görüntüleme', 'Kübit |0⟩', 'Kübit |1⟩', 'Hareketli cımbız', 'Dolanıklık bağı'],
+    sv: 'Durum vektörü |ψ⟩', probs: 'Olasılıklar · genlik²', shotsH: 'Ölçüm sonuçları (atışlar)', none: 'Henüz ölçüm yok.', shots: '⚡ 100 atış', clear: 'Temizle',
+    shotNote: 'Gerçek kuantum bilgisayarda tek çalıştırma tek bir sonuç verir. Olasılıkları görmek için devre yüzlerce kez çalıştırılır.',
+    hint: 'Sürükle: döndür · Tekerlek: yakınlaş · Sağ tık: kaydır', space: 'Boşluk', kPlay: 'oynat', kStep: 'adım', kCinema: 'sinema', kPanels: 'paneller',
+  },
+  en: {
+    title: '3D Quantum Processor Simulation', control: 'Controls', controlT: 'Control panel (1)', state: 'State', stateT: 'State panel (2)', circ: 'Circuit', circT: 'Circuit (3)',
+    back: 'Back to site', cinema: 'Cinema mode', cinemaT: 'Cinema mode: hide all panels (H)', head: 'Inside a Quantum Processor', min: 'Minimise', hide: 'Hide',
+    play: '▶ Play', step: '⏭ Step', reset: '↺ Reset', speed: 'Speed', legend: 'Legend',
+    lg: ['Pump (preparation)', 'Single-qubit gate', 'Two-qubit gate', 'Measurement / imaging', 'Qubit |0⟩', 'Qubit |1⟩', 'Moving tweezer', 'Entanglement bond'],
+    sv: 'State vector |ψ⟩', probs: 'Probabilities · amplitude²', shotsH: 'Measurement results (shots)', none: 'No measurements yet.', shots: '⚡ 100 shots', clear: 'Clear',
+    shotNote: 'On a real quantum computer one run gives one result. To see the probabilities the circuit is run hundreds of times.',
+    hint: 'Drag: rotate · Wheel: zoom · Right click: pan', space: 'Space', kPlay: 'play', kStep: 'step', kCinema: 'cinema', kPanels: 'panels',
+  },
+}[lang];
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{T.title} · {SITE.name}</title>
+<link rel="icon" href={u('favicon.svg')} type="image/svg+xml" />
+<link rel="canonical" href={CFG.url + simPath} />
+<link rel="alternate" hreflang="tr" href={CFG.url + 'donanim/simulasyon/'} />
+<link rel="alternate" hreflang="en" href={CFG.url + 'en/hardware/simulation/'} />
+<meta property="og:title" content={`${T.title} · ${SITE.name}`} />
+<meta property="og:image" content={CFG.url + 'og.png'} />
+<meta name="twitter:card" content="summary_large_image" />
+<style is:global>
+
+  :root{
+    --bg:#05070d; --panel:rgba(12,17,30,.80); --line:rgba(140,170,255,.16);
+    --text:#dfe8ff; --muted:#8a97b8; --accent:#9b7bff; --cyan:#35e8ff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:'Inter Variable',Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+  #app{position:fixed;inset:0}
+  .panel{position:fixed;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;z-index:5;transition:opacity .2s}
+  .phead{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 16px;cursor:pointer;user-select:none}
+  .phead .t{flex:1;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);font-weight:600}
+  .phead .t.big{font-size:16px;text-transform:none;letter-spacing:.2px;color:var(--text)}
+  .ibtn{background:none;border:1px solid transparent;color:var(--muted);border-radius:7px;width:26px;height:26px;padding:0;font-size:14px;line-height:1;cursor:pointer}
+  .ibtn:hover{border-color:var(--line);color:var(--text);background:rgba(255,255,255,.06)}
+  .pbody{padding:0 16px 14px}
+  .panel.min .pbody{display:none}
+  .panel.hidden{display:none}
+  #left{top:58px;left:14px;width:350px;max-height:calc(100% - 72px);overflow:auto}
+  #right{top:58px;right:14px;width:310px;max-height:calc(100% - 72px);overflow:auto}
+  #dock{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;z-index:6;max-width:calc(100% - 24px)}
+  #circuitPanel{position:static;max-width:100%;overflow-x:auto}
+  #circuitPanel .pbody{padding:0 12px 10px}
+  #toolbar{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:7;background:rgba(12,17,30,.7);border:1px solid var(--line);border-radius:12px;padding:5px;backdrop-filter:blur(10px)}
+  #toolbar button{font-size:12.5px;padding:6px 10px;border-radius:8px}
+  #toolbar button.on{background:rgba(155,123,255,.25);border-color:rgba(155,123,255,.6)}
+  body.cinema #toolbar{opacity:.25} body.cinema #toolbar:hover{opacity:1}
+  #mini{display:none;align-items:center;gap:8px;background:rgba(12,17,30,.72);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 8px;backdrop-filter:blur(10px)}
+  #mini.show{display:flex}
+  #mini button{border-radius:999px;padding:6px 12px;font-size:13px}
+  #miniCap{font-size:13px;color:#d6e0fb;padding:0 8px;max-width:52vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sub{color:var(--muted);font-size:12px;margin:-4px 0 12px}
+  h2{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin:14px 0 8px;font-weight:600}
+  select,button{font:inherit;color:var(--text);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:9px;padding:8px 10px;cursor:pointer}
+  select{width:100%} select option{background:#10172a}
+  button:hover{background:rgba(255,255,255,.12)}
+  button.primary{background:linear-gradient(135deg,#6c4dff,#9b7bff);border-color:transparent;font-weight:600}
+  .row{display:flex;gap:8px;margin-top:10px;align-items:center} .row button{flex:1}
+  .speed{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12px;color:var(--muted)} .speed input{flex:1;accent-color:var(--accent)}
+  #stepBox{margin-top:12px;padding:12px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+  #stepIdx{font-size:11px;color:var(--muted);letter-spacing:.6px}
+  #stepTitle{font-size:15px;font-weight:650;margin:4px 0 6px}
+  #stepDesc{font-size:13px;line-height:1.55;color:#c5d1ee}
+  .legend{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:11.5px;color:#b9c5e3}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block;box-shadow:0 0 8px currentColor;flex:none}
+  #dirac{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.6;padding:10px;border-radius:9px;background:rgba(0,0,0,.25);border:1px solid var(--line);word-break:break-all;min-height:40px}
+  .bars{display:flex;align-items:flex-end;gap:3px;height:120px;padding:6px 4px 0;border-bottom:1px solid var(--line)}
+  .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;min-width:8px}
+  .bar .fill{border-radius:4px 4px 0 0;min-height:1px}
+  .bar .pct{font-size:9.5px;color:var(--muted);text-align:center;margin-bottom:2px}
+  .labels{display:flex;gap:3px;padding:3px 4px 0}
+  .labels div{flex:1;text-align:center;font-family:ui-monospace,Menlo,monospace;font-size:10px;color:#aab6d6;min-width:8px;overflow:hidden}
+  .labels.vert div{writing-mode:vertical-rl;transform:rotate(180deg);height:34px;font-size:9px}
+  .list .li{display:grid;grid-template-columns:1fr 70px 34px;gap:6px;align-items:center;font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:#c9d4f2;margin:3px 0}
+  .list .lb{height:8px;border-radius:4px;background:rgba(255,255,255,.06);overflow:hidden} .list .lb i{display:block;height:100%}
+  .note{font-size:11px;color:var(--muted);line-height:1.5;margin-top:6px}
+  .hist .fill{background:linear-gradient(180deg,#35e8ff,#1b7fa8)}
+  #shotInfo{font-size:12px;color:#c5d1ee;margin-top:6px}
+  .chips{display:flex;gap:6px;flex-wrap:nowrap;padding:2px 0}
+  .chip{white-space:nowrap;font-size:11.5px;padding:5px 9px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.04);opacity:.55}
+  .chip.done{opacity:.9} .chip.act{opacity:1;background:rgba(155,123,255,.25);border-color:rgba(155,123,255,.8)}
+  #hint{position:fixed;bottom:14px;right:16px;font-size:11px;color:var(--muted);z-index:4;text-align:right;line-height:1.5}
+  body.cinema #hint{display:none}
+  .kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:10px}
+  @media (max-width:1000px){ #left{width:300px} #right{width:260px} }
+  @media (max-width:760px){ #left{width:calc(100% - 28px);max-height:45%} #right{width:calc(100% - 28px);top:auto;bottom:70px;max-height:40%} #hint{display:none} #toolbar button span{display:none} }
+
+  #toolbar a.tbtn{font:inherit;font-size:12.5px;padding:6px 10px;border-radius:8px;color:var(--text);background:rgba(255,255,255,.06);border:1px solid var(--line);text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+  #toolbar a.tbtn:hover{background:rgba(255,255,255,.12)}
+
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<div id="toolbar">
+  <button id="tbLeft" class="on" title={T.controlT}>🎛 <span>{T.control}</span></button>
+  <button id="tbRight" class="on" title={T.stateT}>📊 <span>{T.state}</span></button>
+  <button id="tbCirc" class="on" title={T.circT}>🧩 <span>{T.circ}</span></button>
+  <a id="tbBack" class="tbtn" href={back} title={T.back}>← <span>{T.back}</span></a>
+  <button id="tbCinema" title={T.cinemaT}>🎬 <span>{T.cinema}</span></button>
+</div>
+
+<div id="left" class="panel">
+  <div class="phead" data-panel="left"><div class="t big">{T.head}</div><button class="ibtn" data-min title={T.min}>–</button><button class="ibtn" data-close title={T.hide}>✕</button></div>
+  <div class="pbody">
+    <div class="sub" id="rigSub"></div>
+    <select id="algo"></select>
+    <div class="row">
+      <button id="play" class="primary">{T.play}</button>
+      <button id="step">{T.step}</button>
+      <button id="reset">{T.reset}</button>
+    </div>
+    <div class="speed">{T.speed} <input id="speed" type="range" min="0.25" max="3" step="0.05" value="1"><span id="speedV">1.0×</span></div>
+    <div id="stepBox"><div id="stepIdx"></div><div id="stepTitle"></div><div id="stepDesc"></div></div>
+    <h2>{T.legend}</h2>
+    <div class="legend">
+      <span><i class="dot" style="color:#ff4b4b;background:#ff4b4b"></i>{T.lg[0]}</span>
+      <span><i class="dot" style="color:#b36bff;background:#b36bff"></i>{T.lg[1]}</span>
+      <span><i class="dot" style="color:#3dff8a;background:#3dff8a"></i>{T.lg[2]}</span>
+      <span><i class="dot" style="color:#35e8ff;background:#35e8ff"></i>{T.lg[3]}</span>
+      <span><i class="dot" style="color:#4da3ff;background:#4da3ff"></i>{T.lg[4]}</span>
+      <span><i class="dot" style="color:#ff8a3d;background:#ff8a3d"></i>{T.lg[5]}</span>
+      <span><i class="dot" style="color:#ffc23d;background:#ffc23d"></i>{T.lg[6]}</span>
+      <span><i class="dot" style="color:#ff4fd8;background:#ff4fd8"></i>{T.lg[7]}</span>
+    </div>
+  </div>
+</div>
+
+<div id="right" class="panel">
+  <div class="phead" data-panel="right"><div class="t">{T.sv}</div><button class="ibtn" data-min title={T.min}>–</button><button class="ibtn" data-close title={T.hide}>✕</button></div>
+  <div class="pbody">
+    <div id="dirac"></div>
+    <h2 id="probTitle">{T.probs}</h2>
+    <div id="probWrap"></div>
+    <div class="note" id="probNote"></div>
+    <h2>{T.shotsH}</h2>
+    <div id="histWrap"></div>
+    <div id="shotInfo">{T.none}</div>
+    <div class="row"><button id="shots">{T.shots}</button><button id="clearShots">{T.clear}</button></div>
+    <div class="note">{T.shotNote}</div>
+  </div>
+</div>
+
+<div id="dock">
+  <div id="mini"><button id="mPlay" class="primary">▶</button><button id="mStep">⏭</button><button id="mReset">↺</button><div id="miniCap"></div></div>
+  <div id="circuitPanel" class="panel">
+    <div class="phead" data-panel="circ"><div class="t">{T.circ}</div><button class="ibtn" data-min title={T.min}>–</button><button class="ibtn" data-close title={T.hide}>✕</button></div>
+    <div class="pbody"><div id="circuit"></div></div>
+  </div>
+</div>
+<div id="hint">{T.hint}<br><span class="kbd">{T.space}</span> {T.kPlay} · <span class="kbd">→</span> {T.kStep} · <span class="kbd">H</span> {T.kCinema} · <span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span> {T.kPanels}</div>
+
+
+<script>
+  import '../scripts/hardware-sim.js';
+</script>
+</body>
+</html>

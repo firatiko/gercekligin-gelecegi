@@ -1,0 +1,37 @@
+{
+  "name": "gercekligin-gelecegi",
+  "version": "0.3.1",
+  "description": "Gerçekliğin Geleceği Quantum: Türkçe ve İngilizce, açık kaynak kuantum bilgisayar öğrenme ve simülasyon platformu",
+  "license": "MIT",
+  "author": "Fırat Koçyiğit",
+  "homepage": "https://firatiko.github.io/gercekligin-gelecegi/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/firatiko/gercekligin-gelecegi.git"
+  },
+  "bugs": "https://github.com/firatiko/gercekligin-gelecegi/issues",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "build:preview": "astro build && node scripts/relativize.mjs",
+    "preview": "astro preview",
+    "test": "vitest run",
+    "fixtures": "python3 tests/fixtures/make_fixtures.py && python3 tests/fixtures/make_stage3_fixtures.py",
+    "build:offline": "npm run build:preview && node scripts/offline.mjs",
+    "notebooks": "python3 scripts/make_notebooks.py --run",
+    "kesif": "node scripts/build-kesif.mjs"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^8.1.6",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/space-grotesk": "^5.3.0",
+    "astro": "^7.4.13",
+    "three": "^0.160.0"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  }
+}

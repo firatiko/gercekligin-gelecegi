@@ -1,0 +1,152 @@
+---
+layout: ../../../layouts/Lesson.astro
+title: Can a quantum computer break Bitcoin?
+description: "Short answer: not today. A large enough, error-corrected quantum computer, however, could break the signature keys of cryptocurrencies. We look at how large it would have to be, which coins are exposed and what the solution is, with sources."
+module: Quantum and Crypto
+moduleHref: en/crypto/
+step: Introductory lesson
+prev: { href: en/hardware/laser-control/, title: "Laser and control techniques" }
+next: { href: en/crypto/qkd/, title: "Quantum key distribution (BB84 QKD)" }
+notebook: 10-quantum-crypto.ipynb
+updated: 1 December 2026
+---
+import ShorDemo from '../../../components/labs/ShorDemo.astro';
+import MoscaCalc from '../../../components/labs/MoscaCalc.astro';
+import Box from '../../../components/Box.astro';
+import Sources from '../../../components/Sources.astro';
+import Quiz from '../../../components/Quiz.astro';
+
+<Box kind="not" title="Summary">
+  <ul>
+    <li>The quantum computers that exist <b>today</b> cannot break the cryptography of Bitcoin or Ethereum. What is needed is a machine far larger than today's experiments, with error correction.</li>
+    <li>The part at risk is the <b>signatures</b> (elliptic-curve cryptography). Shor's algorithm can compute the private key from the public key.</li>
+    <li><b>Mining and hash functions</b> are affected much less. Grover's algorithm gives them only a square-root speed-up.</li>
+    <li>The solution is clear but hard: a migration to <b>post-quantum cryptography</b>. The US standards body NIST published the first standards in 2024.</li>
+  </ul>
+</Box>
+
+## Why is a signature secure?
+
+In cryptocurrencies every wallet has a **private key** (secret) and a **public key** derived from it. Bitcoin and Ethereum use an elliptic curve called secp256k1. Computing the public key from the private key is easy. The reverse, finding the private key from the public key, is known as the **elliptic-curve discrete logarithm problem** and is practically impossible for classical computers. To spend coins you produce a signature with your private key, and the network verifies it with your public key.
+
+In 1994 Peter Shor showed that a quantum computer can solve both factoring large numbers (the problem RSA relies on) and the discrete logarithm in **polynomial time**. So a large enough quantum computer could compute the private key of any wallet whose public key is known.
+
+## Run Shor's algorithm on a small number
+
+The quantum part of Shor's algorithm does one thing: it finds the **period** of a function. To factor a number we find the period r of the function <span class="ket">f(x) = a<sup>x</sup> mod N</span>. If r is even, <span class="ket">gcd(a<sup>r/2</sup> ± 1, N)</span> usually gives a factor of N. The period-finding step is an application of the **interference** we met in the previous module: the quantum Fourier transform amplifies the results that correspond to multiples of the period and cancels the others.
+
+<ShorDemo />
+
+Look at the peaks in the chart: for N = 15, a = 7 the period is r = 4 and the peaks gather at y = 0, 64, 128, 192, that is at multiples of Q/r. Measure a few times: y = 0 carries no information and the circuit has to be run again. A result like y = 128 gives, through the continued fraction, only a divisor of r (2); in this case the demo also tries small multiples of that divisor and finds r = 4. The real algorithm works the same way: the quantum step is repeated a few times and the results are processed on a classical computer.
+
+The version used to break elliptic-curve keys rests on the same idea, but looks for the period in an elliptic-curve group.
+
+## How large a quantum computer is needed?
+
+The key concept here is the **logical qubit**. Today's physical qubits are noisy. For a long computation many physical qubits are combined with an error-correcting code into a single, reliable logical qubit.
+
+| Target | Estimate | Source |
+|---|---|---|
+| 256-bit elliptic curve (secp256k1) | Fewer than 1 200 logical qubits and fewer than 90 million Toffoli gates (or 1 450 logical qubits and 70 million Toffoli gates). On a planar superconducting architecture with a physical error rate of 10⁻³, fewer than half a million physical qubits and a run time of the order of minutes. | Babbush et al., 2026 |
+| 256-bit elliptic curve | About 50 million Toffoli gates (photonic "active volume" architecture) | Litinski, 2023 |
+| 256-bit elliptic curve | 2 330 logical qubits | Roetteler et al., 2017 |
+| 2048-bit RSA | Fewer than a million noisy physical qubits in less than a week | Gidney, 2025 |
+
+These estimates have kept falling over the years. For 2048-bit RSA, for example, the 2019 estimate was 20 million physical qubits; in 2025 it fell below one million.
+
+So where are today's devices? There are experiments reaching thousands of physical qubits. In 2025, for example, an array of more than 3 000 atoms was kept full for hours. But computations with error-corrected **logical** qubits are still at a much smaller scale. In an experiment published in 2024, for example, circuits with up to 48 logical qubits were run using at most 280 physical qubits.
+
+<Box kind="guven">
+  <p>Resource estimates rest on specific assumptions (error rate, qubit connectivity, cycle time) and can change quickly with new ideas. There is no reliable date for when a cryptographically relevant quantum computer will be built, and we do not give one. This table summarises publications as of the dates shown.</p>
+</Box>
+
+## Which coins are exposed?
+
+The critical question is: **Is the public key visible on the blockchain?** A quantum attacker first has to see the public key.
+
+- **Old P2PK outputs:** in Bitcoin's early years coins were locked directly to a public key. Most Satoshi-era coins are like this.
+- **Reused addresses:** once a payment is made from an address, its public key is written to the chain. The balance left at that address is now exposed.
+- **Taproot (P2TR):** Taproot outputs contain the (tweaked) public key that allows spending through the key path directly.
+- **The moment of spending:** even when spending from an address never used before, the public key becomes visible when the transaction is broadcast. The attacker would have to compute the key before the transaction is included in a block. The 2026 Google study discusses this scenario too, because it argues that on the architecture it assumes the circuits could run within minutes.
+
+According to a 2026 measurement by the analytics firm Glassnode, about **1.92 million BTC** (9.6% of the supply) are exposed structurally because of their output type, and about **4.12 million BTC** (20.6%) because of usage habits such as address reuse.
+
+## Why is mining affected less?
+
+Bitcoin mining relies on the SHA-256 hash function. The best known quantum method against hash functions is **Grover's algorithm**, which gives only a square-root speed-up. According to a 2018 analysis, specialised mining chips (ASICs) are so fast that quantum computers are not expected to gain a big advantage in mining in the near term. The same study concludes that the signature scheme is at much greater risk.
+
+## The solution: post-quantum cryptography
+
+**Post-quantum cryptography** (PQC) means new algorithms that run on classical computers and are believed to be secure against quantum computers too. On 13 August 2024 NIST published the first three standards:
+
+| Standard | Algorithm | What for? |
+|---|---|---|
+| FIPS 203 | ML-KEM (formerly CRYSTALS-Kyber) | Key exchange / encryption |
+| FIPS 204 | ML-DSA (formerly CRYSTALS-Dilithium) | Digital signatures |
+| FIPS 205 | SLH-DSA (formerly SPHINCS+) | Hash-based digital signatures |
+
+For blockchains the challenge is not only technical:
+
+- **Migration:** users have to move their coins to new, quantum-resistant address types. The BIP-360 draft proposed for Bitcoin introduces a new output type (P2MR) that removes Taproot's public-key path. On its own it does not provide full quantum protection, but it reduces long-term key exposure.
+- **Ownerless coins:** coins whose private keys are lost cannot be moved. The future of these coins (whether to freeze them or leave them open to capture later) is as much a political debate as a technical one.
+- **Size:** PQC signatures are much larger than today's elliptic-curve signatures. This creates a new cost for block space and fees.
+
+<h2 id="enterprise-pqc">Beyond Bitcoin: organisations, "harvest now, decrypt later" and Mosca's inequality</h2>
+
+For banks, telecom operators, health systems and public institutions the problem starts earlier than for cryptocurrencies. The reason is the **"harvest now, decrypt later"** attack: an attacker can record encrypted TLS/HTTPS or VPN traffic today, store it, and decrypt it years later once a powerful enough quantum computer exists. So data that must stay secret for a long time is at risk even before a quantum computer exists.
+
+Cryptographer Michele Mosca summarises this with three numbers: how long the data must stay secret (**x**), how long it takes the organisation to move its systems to post-quantum cryptography (**y**), and the time until a cryptographically relevant quantum computer appears (**z**). If **x + y > z**, the problem has already started: data encrypted before the migration ends can be decrypted while it still has to stay secret.
+
+<MoscaCalc />
+
+Nobody knows z; so the calculator is a thinking tool, not a forecast. The resource-estimate table above shows why this number is uncertain.
+
+### Do not confuse PQC with QKD
+
+In discussions inside organisations, **post-quantum cryptography** (PQC), which runs on classical computers, is often confused with **quantum key distribution** (QKD), which needs special optical hardware. They are very different things:
+
+<div class="table-wrap">
+
+| | PQC (NIST FIPS 203/204/205) | QKD (e.g. the BB84 protocol) |
+|---|---|---|
+| **What does it rely on?** | Mathematical problems running on classical computers (lattices, hash functions) | Sending quantum states at the single-photon level over fibre or satellite |
+| **Infrastructure** | Software and protocol updates on today's internet and servers (e.g. hybrid key exchange in TLS 1.3) | Special quantum-optical hardware, a dedicated fibre or a satellite link |
+| **Authentication** | Provides both key exchange (ML-KEM) and digital signatures (ML-DSA, SLH-DSA) | Does not authenticate on its own; needs a key shared in advance or a classical/PQC signature |
+| **View of security agencies** | The path to prioritise in the migration | A technology with significant functional limitations, suitable only for niche use cases |
+
+</div>
+
+The last row summarises the joint position paper published in January 2024 by the national security agencies of France (ANSSI), Germany (BSI), the Netherlands (NLNCSA) and Sweden.
+
+You can see how QKD works, and why an eavesdropper leaves a trace, in the [BB84 simulator](qkd/).
+
+<Box kind="dikkat">
+  <p>Be careful with every project marketed as "quantum-resistant" or a "quantum blockchain". Real quantum resistance means using standardised, independently reviewed post-quantum algorithms. Having "quantum" in a project's name does not make it secure against quantum attacks.</p>
+</Box>
+
+<Box kind="basit">
+  <ul>
+    <li>The Shor demo computes the measurement probabilities of the period-finding circuit with an exact formula and picks a random result. This formula was tested against the output of the same circuit built in Qiskit. A real quantum computer is noisy and cannot see the distribution; each run measures a single result.</li>
+    <li>The circuits used for real cryptographic attacks are far more complex than this demonstration (modular arithmetic circuits, error correction, magic state production).</li>
+    <li>Details about Ethereum, other blockchains and smart contracts are beyond the scope of this introductory lesson.</li>
+  </ul>
+</Box>
+
+<Quiz id="kripto" />
+
+<Sources items={[
+  { text: 'P. W. Shor, "Polynomial-time algorithms for prime factorization and discrete logarithms on a quantum computer", SIAM Journal on Computing 26(5), 1484–1509 (1997)', href: 'https://arxiv.org/abs/quant-ph/9508027' },
+  { text: 'R. Babbush et al. (Google Quantum AI, Stanford, Ethereum Foundation), "Securing Elliptic Curve Cryptocurrencies against Quantum Vulnerabilities: Resource Estimates and Mitigations" (2026)', href: 'https://arxiv.org/abs/2603.28846' },
+  { text: 'D. Litinski, "How to compute a 256-bit elliptic curve private key with only 50 million Toffoli gates" (2023)', href: 'https://arxiv.org/abs/2306.08585' },
+  { text: 'M. Roetteler, M. Naehrig, K. M. Svore, K. Lauter, "Quantum resource estimates for computing elliptic curve discrete logarithms", ASIACRYPT 2017', href: 'https://arxiv.org/abs/1706.06752' },
+  { text: 'C. Gidney, "How to factor 2048 bit RSA integers with less than a million noisy qubits" (2025)', href: 'https://arxiv.org/abs/2505.15917' },
+  { text: 'D. Aggarwal et al., "Quantum attacks on Bitcoin, and how to protect against them", Ledger 3 (2018)', href: 'https://doi.org/10.5195/ledger.2018.127' },
+  { text: 'NIST, "NIST Releases First 3 Finalized Post-Quantum Encryption Standards" (13 August 2024)', href: 'https://www.nist.gov/news-events/news/2024/08/nist-releases-first-3-finalized-post-quantum-encryption-standards' },
+  { text: 'Glassnode, "Measuring Bitcoin\'s Quantum-Exposed Supply" (2026)', href: 'https://insights.glassnode.com/measuring-bitcoins-quantum-exposed-supply/' },
+  { text: 'D. Bluvstein et al., "Logical quantum processor based on reconfigurable atom arrays", Nature 626, 58–65 (2024)', href: 'https://doi.org/10.1038/s41586-023-06927-3' },
+  { text: 'N.-C. Chiu et al., "Continuous operation of a coherent 3,000-qubit system", Nature 646, 1075–1080 (2025)', href: 'https://doi.org/10.1038/s41586-025-09596-6' },
+  { text: 'Cointelegraph, news report on the Glassnode report and BIP-360 (P2MR)', href: 'https://cointelegraph.com/news/nearly-10-bitcoin-supply-structurally-unsafe-quantum-breakthrough-glassnode' },
+  { text: 'M. Mosca, "Cybersecurity in an era with quantum computers: will we be ready?", Cryptology ePrint Archive 2015/1075', href: 'https://eprint.iacr.org/2015/1075', note: 'the inequality x + y > z; journal version in IEEE Security & Privacy (2018)' },
+  { text: 'ANSSI, BSI, NLNCSA, Swedish Armed Forces, "Position Paper on Quantum Key Distribution" (January 2024)', href: 'https://cyber.gouv.fr/en/publications/jointly-led-international-publications/position-paper-on-quantum-key-distribution/' },
+  { text: 'IETF, "Post-quantum hybrid ECDHE-MLKEM Key Agreement for TLSv1.3" (draft-ietf-tls-ecdhe-mlkem)', href: 'https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/', note: 'X25519MLKEM768 hybrid key exchange' },
+]} />

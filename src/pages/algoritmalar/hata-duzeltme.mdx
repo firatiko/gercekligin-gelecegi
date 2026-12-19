@@ -1,0 +1,46 @@
+---
+layout: ../../layouts/Lesson.astro
+title: Kuantum hata düzeltme (QEC) ve yüzey kodu
+description: Tekrarlama kodu, d=3 döndürülmüş yüzey kodu sendromları ve hata eşiği grafiğiyle mantıksal kübitlerin nasıl inşa edildiğini öğren.
+module: Algoritmalar
+moduleHref: algoritmalar/
+step: Ders 6 / 6
+prev: { href: laboratuvar/gurultu/, title: "Gürültü ve eşevresizlik laboratuvarı" }
+next: { href: donanim/, title: "Donanım: kübitler gerçekte nasıl yapılır?" }
+notebook: 12-error-correction.ipynb
+updated: 7 Aralık 2026
+---
+import QECLab from '../../components/labs/QECLab.astro';
+import Box from '../../components/Box.astro';
+import Sources from '../../components/Sources.astro';
+import Quiz from '../../components/Quiz.astro';
+
+## Kopyalama yok, doğrudan ölçüm yok — peki hatalar nasıl düzelir?
+
+Klasik bilgisayarlarda hata düzeltmek kolaydır: bir biti üç kez kopyalarsın (<span class="ket">0 → 000</span>) ve arada bir bakıp çoğunluk oylaması yaparsın. Kuantum mekaniğinde iki büyük engel vardır: **kopyalamama teoremi** (bilinmeyen bir <span class="ket">|ψ⟩</span> durumunu kopyalayamazsın) ve **ölçüm çökmesi** (kübiti ölçersen süperpozisyon bozulur).
+
+Çözüm, bilgiyi dolanık bir alt uzaya kodlamak ve tekil kübitler yerine komşu çiftlerin **paritesini (sendromunu)** ölçmektir. Sendrom bize *durumun ne olduğunu değil, nerede hata oluştuğunu* söyler.
+
+## Tekrarlama kodundan döndürülmüş yüzey koduna
+
+1. **3 kübitlik tekrarlama kodu:** <span class="ket">α|0⟩ + β|1⟩</span> durumunu <span class="ket">α|000⟩ + β|111⟩</span> olarak kodlar; <span class="ket">Z₀Z₁</span> ve <span class="ket">Z₁Z₂</span> pariteleri tek bir X (bit çevirme) hatasının yerini kesin bulur.
+2. **d = 3 Döndürülmüş Yüzey Kodu:** Hem X (bit) hem Z (faz) hatalarını aynı anda yakalamak için 9 veri kübiti 2B bir ızgaraya dizilir. Mavi **Z-sendromları** X hatalarını, mor **X-sendromları** Z hatalarını yakalar.
+3. **Hata eşiği (threshold):** Fiziksel kapı hatası <span class="ket">p_th ≈ %1</span> eşiğinin altındaysa kod mesafesini (<span class="ket">d = 3 → 5 → 7</span>) büyütmek mantıksal hatayı üstel olarak düşürür.
+
+<QECLab />
+
+<Box kind="basit">
+  <ul>
+    <li><b>İdeal sendrom ölçümü:</b> Gerçek yüzey kodunda sendrom (ankilla) kübitlerinin kendileri de hata yapabilir; bu yüzden sendromlar d tur boyunca ölçülür ve 3B uzay-zaman grafiği üzerinde MWPM dekoderi çalıştırılır.</li>
+    <li><b>Eşik eğrisi:</b> Grafik, Fowler ve ark. (2012) ölçeklenme yasasının eğitim amaçlı sadeleştirilmiş hâlini çizer: <span class="ket">p_L ≈ 0,1 · (p / %1)^((d+1)/2)</span>. Makaledeki 11. denklem <span class="ket">p_L ≅ 0,03 · (p / p_th)^((d+1)/2)</span> biçimindedir ve kendi devre modeli için <span class="ket">p_th ≈ %0,57</span> bulur; burada yuvarlak değerler (0,1 ve %1) kullanıldı. Gerçek ön katsayı ve eşik, gürültü modeline ve kod-çözücüye bağlıdır.</li>
+  </ul>
+</Box>
+
+<Quiz id="qec" />
+
+<Sources items={[
+  { text: 'A. G. Fowler, M. Mariantoni, J. M. Martinis, A. N. Cleland, "Surface codes: Towards practical large-scale quantum computation", Physical Review A 86, 032324 (2012)', href: 'https://doi.org/10.1103/PhysRevA.86.032324' },
+  { text: 'Google Quantum AI, "Suppressing quantum errors by scaling a surface code logical qubit", Nature 614, 676–681 (2023)', href: 'https://doi.org/10.1038/s41586-022-05434-1' },
+  { text: 'Google Quantum AI, "Quantum error correction below the surface code threshold", Nature 638, 920–926 (2025)', href: 'https://doi.org/10.1038/s41586-024-08449-y' },
+  { text: 'D. Bluvstein ve ark., "Logical quantum processor based on reconfigurable atom arrays", Nature 626, 58–65 (2024)', href: 'https://doi.org/10.1038/s41586-023-06927-3' },
+]} />

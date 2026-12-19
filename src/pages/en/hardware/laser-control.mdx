@@ -1,0 +1,48 @@
+---
+layout: ../../../layouts/Lesson.astro
+title: Laser and control techniques
+description: Learn how Rabi oscillations, laser detuning, Raman transitions, and Ramsey interferometry physically implement quantum gates.
+module: Hardware
+moduleHref: en/hardware/
+step: Module 2 · advanced lesson
+prev: { href: en/hardware/, title: "Hardware: how are qubits really made?" }
+next: { href: en/crypto/, title: "Can a quantum computer break Bitcoin?" }
+notebook: 13-laser-control.ipynb
+updated: 7 December 2026
+---
+import LaserControlLab from '../../../components/labs/LaserControlLab.astro';
+import Box from '../../../components/Box.astro';
+import Sources from '../../../components/Sources.astro';
+import Quiz from '../../../components/Quiz.astro';
+
+## How does a laser pulse become a quantum gate?
+
+When a resonant laser (or a two-laser **Raman transition**) drives two long-lived atomic levels <span class="ket">|0⟩</span> and <span class="ket">|1⟩</span>, the excited-state population oscillates smoothly in time — a **Rabi oscillation**:
+
+<div class="math">P(|1⟩, t) = (Ω / Ω_eff)² · sin²(Ω_eff · t / 2),    Ω_eff = √(Ω² + Δ²)</div>
+
+* **π/2 pulse (<span class="ket">Ω·t = π/2</span>):** Rotates the qubit to the equator (50/50 superposition).
+* **π pulse (<span class="ket">Ω·t = π</span>):** Inverts <span class="ket">|0⟩</span> completely into <span class="ket">|1⟩</span> (an X gate).
+* **Detuning (<span class="ket">Δ ≠ 0</span>):** Shifting the laser off resonance speeds up the oscillation (<span class="ket">Ω_eff &gt; Ω</span>) but shrinks its maximum contrast to <span class="ket">(Ω/Ω_eff)²</span>, preventing full population inversion.
+
+## Ramsey interferometry and measuring T₂*
+
+To measure how long a qubit holds its phase, experimentalists run a **Ramsey sequence**: apply a <span class="ket">π/2</span> pulse, wait freely for time <span class="ket">τ</span>, then apply a second <span class="ket">π/2</span> pulse and measure. Detuning <span class="ket">Δ</span> creates interference fringes while dephasing damps their contrast as <span class="ket">e^(−τ/T₂*)</span>.
+
+<LaserControlLab />
+
+<Box kind="basit">
+  <ul>
+    <li><b>Rotating-wave approximation (RWA):</b> Fast optical carrier oscillations are averaged out so only the envelope (Rabi) dynamics are shown.</li>
+    <li><b>Exponential Ramsey decay:</b> Fringe contrast decays here as <span class="ket">e^(−τ/T₂*)</span>. With slowly varying (quasi-static) frequency noise the decay is often Gaussian, <span class="ket">e^(−(τ/T₂*)²)</span>. In Ramsey mode the π/2 pulses are also treated as instantaneous.</li>
+    <li><b>Pulse shaping:</b> Real hardware uses Gaussian or DRAG pulse envelopes instead of square pulses to avoid leakage to nearby levels.</li>
+  </ul>
+</Box>
+
+<Quiz id="laser" />
+
+<Sources items={[
+  { text: 'C. J. Foot, Atomic Physics, Oxford University Press (2005)', href: 'https://global.oup.com/academic/product/atomic-physics-9780198506966', note: 'Chapter 7: Rabi oscillations and Ramsey fringes' },
+  { text: 'C. D. Bruzewicz et al., "Trapped-ion quantum computing: Progress and challenges", Applied Physics Reviews 6, 021314 (2019)', href: 'https://doi.org/10.1063/1.5088164' },
+  { text: 'M. Saffman, T. G. Walker, K. Mølmer, "Quantum information with Rydberg atoms", Reviews of Modern Physics 82, 2313 (2010)', href: 'https://doi.org/10.1103/RevModPhys.82.2313' },
+]} />

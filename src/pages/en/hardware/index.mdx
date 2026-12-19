@@ -1,0 +1,126 @@
+---
+layout: ../../../layouts/Lesson.astro
+title: "Hardware: how are qubits really made?"
+description: Step in 3D inside two kinds of laser-controlled quantum computers. Ions suspended in a trap and neutral atoms held in optical tweezers.
+module: Hardware
+moduleHref: en/hardware/
+step: Module 2
+prev: { href: en/algorithms/error-correction/, title: "Quantum error correction (QEC) & surface code" }
+next: { href: en/hardware/laser-control/, title: "Laser and control techniques" }
+updated: 1 December 2026
+---
+import Box from '../../../components/Box.astro';
+import Sources from '../../../components/Sources.astro';
+import Quiz from '../../../components/Quiz.astro';
+
+<div class="sim-cta">
+  <div>
+    <p class="eyebrow">3D simulation</p>
+    <p class="cta-title">Step inside a quantum processor</p>
+    <p class="muted">6 scenarios: superposition, interference, the Bell state, GHZ, Grover's search and a 20-qubit honeycomb with spare atoms. You can also run the circuit you build in the <a href="../lab/">lab</a> here. Press <code>H</code> to hide the panels.</p>
+  </div>
+  <a class="btn primary" href="simulation/">Open the simulation →</a>
+</div>
+
+In the Fundamentals module we studied qubits as mathematical objects. So what is a qubit physically? There are several ways to build a quantum computer today: superconducting circuits, photons, trapped ions, neutral atoms and more. This module focuses on two **laser-controlled** platforms, because in both you can directly see the answer to "what does a laser do to an atom?".
+
+## Trapped ions
+
+An **ion** is an electrically charged atom that has lost an electron. Because it is charged, it can be held in place with electric fields. A **Paul trap** uses electrodes driven by rapidly changing (radio-frequency) voltages to hold ions in ultra-high vacuum, in a chain a few micrometres apart.
+
+- **Qubit:** two long-lived energy levels of the ion are chosen as <span class="ket">|0⟩</span> and <span class="ket">|1⟩</span>.
+- **Preparation:** an optical pumping laser gathers the ions in the <span class="ket">|0⟩</span> level.
+- **Single-qubit gates:** a laser tuned to the energy difference between the two levels (or a pair of lasers, a Raman transition) rotates the state of the ion. The pulse duration sets the rotation angle. This rotation is called a **Rabi oscillation**.
+- **Two-qubit gates:** the ions never touch, but the Coulomb repulsion links them like a chain of springs. The lasers briefly excite a shared vibration of the chain, and this vibration couples the internal states of two ions. The most common method is the **Mølmer–Sørensen** gate. When the gate ends the vibration dies away and entanglement remains.
+- **Measurement:** under a detection laser one of the two states scatters light and emits photons ("bright"), the other does not ("dark"). A camera or photon counter reads the difference.
+
+You can tune the laser pulse behind a single-qubit gate yourself (Rabi oscillation, detuning, Ramsey interference) in the [Laser and control techniques](laser-control/) lesson.
+
+## Neutral atoms
+
+Uncharged atoms cannot be held with electric fields. Instead they are held with tightly focused laser beams, **optical tweezers**. One objective can create hundreds or thousands of tweezers at once. The atoms can be arranged in any 2D pattern: square, triangular, honeycomb.
+
+- **Two-qubit gates:** the atoms are briefly excited to a **Rydberg level**. In this level the outer electron is very far from the nucleus and the atoms interact strongly. While one atom is in the Rydberg level, its neighbour is prevented from reaching the same level (the **Rydberg blockade**). Conditional gates are built on this effect.
+- **Parallelism and rearrangement:** gates can be applied to distant pairs at the same time. With moving tweezers the atoms can change places during a computation.
+- **Atom loss and refilling:** atoms are occasionally lost from their tweezers. The most common cause is gas molecules left in the vacuum colliding with the atoms. In an experiment published in 2025, an array of more than 3 000 atoms was kept full for over 2 hours by continuously bringing in fresh atoms from a reservoir. The quantum states of the qubits stored in the array were preserved while new atoms were added.
+
+<h2 id="hardware-comparison">Comparing five hardware platforms</h2>
+
+This module focuses on trapped ions and neutral atoms so that you can see the physics between laser and atom directly. Together with the three other major architectures that appear in the resource estimates of the crypto lesson and in industry roadmaps (superconducting, photonic, silicon spin), the big picture looks like this:
+
+<div class="table-wrap wide">
+
+| Platform | 2-qubit gate time | 2-qubit gate fidelity (example results) | Connectivity | Operating temperature | Strength / main bottleneck |
+|---|---|---|---|---|---|
+| **Superconducting** (transmon) | Tens of ns (CZ ≈ 68 ns on IBM Heron); ~180–520 ns for older cross-resonance gates | ~99.6–99.9% (medians of IBM Heron devices) | Nearest neighbour (2D grid) | ~10–20 mK (dilution refrigerator) | Very fast gates, mature fabrication / short coherence, cryogenic wiring |
+| **Trapped ions** | Tens to hundreds of µs | 99.8% (Quantinuum H2, 2023); 99.97% (2025); above 99.99% (2025, preprint) | All-to-all within a chain; ion shuttling in larger systems (QCCD) | Ultra-high vacuum; ions laser-cooled to the mK level | Highest fidelity, long coherence / slow gates, shuttling time |
+| **Neutral atoms** (Rydberg) | Below a µs | 99.35% (2024); 99.5% (60 atoms in parallel, 2023); 99.85% (raw, 2026, preprint) | Dynamic, with moving tweezers | Ultra-high vacuum; atoms laser-cooled to the µK level | Scales to thousands of atoms, parallel gates / atom loss, atom transport time |
+| **Photonic** | Not directly comparable: measurement-based (fusion-based) computing | Limited by photon loss | Flexible, via fibre and waveguides | Chips at room temperature; single-photon detectors need cryogenic cooling | Networking, modularity / photon loss, high resource overhead |
+| **Silicon spin** | ~100 ns (e.g. 103 ns) | 99.5% (CNOT, 2022); above 99.8% (CPHASE, 2022); above 99% in foundry-made devices (2025) | Nearest neighbour (nanometre pitch) | ~20 mK; operation above 1 K has been shown | Semiconductor-foundry compatibility, high density / charge noise, wiring |
+
+</div>
+
+<p class="muted small">The numbers are examples from individual experiments: they come from different devices and different measurement methods, and no single device shows all the best values at once. The field moves very fast, so the values are as of December 2026; the sources are at the end of the page.</p>
+
+## What will you see in the simulation?
+
+| Scenario | Platform | What does it teach? |
+|---|---|---|
+| 1 · Superposition | Ion (1) | Hadamard: the laser pulse that takes the arrow from the pole to the equator |
+| 2 · Interference | Ion (1) | Two H gates cancel; the result is <span class="ket">&#124;0⟩</span> with certainty |
+| 3 · Bell state | Ion (2) | Entanglement through the shared vibration |
+| 4 · GHZ | Ion (4) | Entanglement spreading along the chain |
+| 5 · Grover | Ion (2) | Oracle and diffusion; the marked answer at 100% |
+| 6 · 20-qubit honeycomb | Neutral atoms (20 + spares) | Parallel Rydberg gates, atom loss, refilling with a spare atom |
+| 7 · Circuit from the lab | Ion (1–5) | Your own circuit applied gate by gate with lasers |
+
+All the quantum calculations in the simulation use the site's quantum engine, which is tested against Qiskit. The Bloch arrows, probability bars and entanglement bonds come from these calculations; they are not hand-drawn animations.
+
+<Box kind="not" title="How can a browser simulate 20 qubits?">
+  <p>A 20-qubit state has 2<sup>20</sup> ≈ 1 million amplitudes. The simulation does not store all of them: the engine keeps only the <b>nonzero amplitudes</b> (a sparse state vector). In the GHZ circuit of the honeycomb scenario at most two amplitudes are nonzero at any step (<span class="ket">&#124;00…0⟩</span> and <span class="ket">&#124;11…1⟩</span>), so the calculation is very light. This is a property of the circuit: a circuit that applies H to all 20 qubits makes all million amplitudes nonzero, and this method quickly gets heavy.</p>
+  <p>There is an even stronger idea: the <b>Gottesman–Knill theorem</b>. Circuits made only of H, S, CNOT and measurements (stabilizer or Clifford circuits) can be simulated efficiently on a classical computer without ever writing down the amplitudes, by tracking a table of bits that grows with the square of the number of qubits; this method easily handles thousands of qubits. These circuits can entangle the qubits as much as you like. So entanglement alone is not enough for a quantum speed-up: GHZ and Bell states are classically easy. The difficulty starts when non-Clifford gates such as T enter the circuit.</p>
+</Box>
+
+<Box kind="basit" title="What the simulation simplifies">
+  <ul>
+    <li><b>Time scale:</b> real gates last from under a microsecond to a few hundred microseconds depending on the platform, measurements from hundreds of microseconds to milliseconds. In the simulation every step is stretched to a few seconds so that it can be followed.</li>
+    <li><b>Structure of the gates:</b> real devices do not apply H and CNOT directly but as a sequence of their own "native" gates (rotations about particular axes, the Mølmer–Sørensen or CZ gate). The simulation shows each gate as a single pulse.</li>
+    <li><b>Bright/dark state:</b> in the simulation <span class="ket">|1⟩</span> glows. In reality which state glows depends on the atomic species and the encoding.</li>
+    <li><b>Colours:</b> the laser colours are for display only; they do not represent the real wavelengths. Some lasers are ultraviolet or infrared and invisible to the eye.</li>
+    <li><b>Atom loss:</b> the simulation shows the loss as a particle from space. In neutral-atom systems the most common cause is collisions with gas molecules left in the vacuum. High-energy cosmic particles are an error source discussed mainly for superconducting chips.</li>
+    <li><b>Information of the lost atom:</b> in the scenario the lost atom had not yet joined the computation, so the spare atom put in its place replaces it exactly. If an entangled atom were lost, its information would go with it. The way to recover that information is quantum error correction.</li>
+    <li><b>Refilling method:</b> in the simulation the spare atom is carried by a single moving tweezer. In the 2025 experiment cited below the atoms were brought in with optical-lattice conveyor belts and transferred to the tweezers.</li>
+    <li><b>Bloch spheres</b> are not physical objects; they are drawn above the atoms to show the mathematical state of each qubit.</li>
+    <li><b>Ion vibration:</b> during a two-qubit gate all ions swing in the same direction and visibly far. In reality the gate usually uses a particular vibrational mode of the chain, and the displacements are on the nanometre scale.</li>
+    <li><b>Neutral-atom gates:</b> in the 20-qubit scenario the gates are labelled CNOT. The native two-qubit gate of neutral-atom hardware is usually CZ; a CNOT is obtained by adding single-qubit rotations on either side of a CZ.</li>
+  </ul>
+</Box>
+
+<Quiz id="donanim" />
+
+<Sources items={[
+  { text: 'P. Krantz et al., "A quantum engineer\'s guide to superconducting qubits", Applied Physics Reviews 6, 021318 (2019)', href: 'https://doi.org/10.1063/1.5089550', note: 'superconducting qubits, dilution refrigerator' },
+  { text: 'E. van den Berg et al., "Probabilistic error cancellation with sparse Pauli–Lindblad models on noisy quantum processors" (2022)', href: 'https://arxiv.org/abs/2201.09866', note: 'ibm_hanoi CX gates 181–519 ns' },
+  { text: 'IBM Heron r3 (ibm_boston) calibration data: CZ 68 ns, median error 0.00118; arXiv:2511.22158 appendix D (2026)', href: 'https://arxiv.org/abs/2511.22158' },
+  { text: 'IBM Heron (ibm_torino) calibration data: median CZ error 3.8×10⁻³; arXiv:2504.15187 appendix B (2025)', href: 'https://arxiv.org/abs/2504.15187' },
+  { text: 'S. A. Moses et al., "A Race Track Trapped-Ion Quantum Processor", Physical Review X 13, 041052 (2023)', href: 'https://doi.org/10.1103/PhysRevX.13.041052', note: 'Quantinuum H2, mean two-qubit error 1.84×10⁻³' },
+  { text: 'C. M. Löschnauer et al., "Scalable, high-fidelity all-electronic control of trapped-ion qubits", PRX Quantum 6, 040313 (2025)', href: 'https://arxiv.org/abs/2407.07694', note: '99.97%' },
+  { text: 'A. C. Hughes et al., "Trapped-ion two-qubit gates with >99.99% fidelity without ground-state cooling" (2025, preprint)', href: 'https://arxiv.org/abs/2510.17286' },
+  { text: 'S. J. Evered et al., "High-fidelity parallel entangling gates on a neutral-atom quantum computer", Nature 622, 268–272 (2023)', href: 'https://doi.org/10.1038/s41586-023-06481-y', note: '99.5%, 60 atoms in parallel' },
+  { text: 'A. G. Radnaev et al., "A universal neutral-atom quantum computer with individual optical addressing and non-destructive readout" (2024)', href: 'https://arxiv.org/abs/2408.08288', note: 'CZ 99.35%' },
+  { text: 'S. J. Evered et al., "High-fidelity entangling gates and nonlocal circuits with neutral atoms" (2026, preprint)', href: 'https://arxiv.org/abs/2604.25987', note: 'raw CZ 99.854%' },
+  { text: 'S. Bartolucci et al., "Fusion-based quantum computation", Nature Communications 14, 912 (2023)', href: 'https://doi.org/10.1038/s41467-023-36493-1', note: 'photonic, fusion-based computing' },
+  { text: 'A. Noiri et al., "Fast universal quantum control above the fault-tolerance threshold in silicon", Nature 601, 338–342 (2022)', href: 'https://arxiv.org/abs/2108.02626', note: 'CNOT 99.5%, 103 ns' },
+  { text: 'A. R. Mills et al., "Two-qubit silicon quantum processor with operation fidelity exceeding 99%", Science Advances 8, eabn5130 (2022)', href: 'https://doi.org/10.1126/sciadv.abn5130' },
+  { text: 'P. Steinacker et al., "Industry-compatible silicon spin-qubit unit cells exceeding 99% fidelity", Nature (2025)', href: 'https://doi.org/10.1038/s41586-025-09531-9' },
+  { text: 'C. H. Yang et al., "Operation of a silicon quantum processor unit cell above one kelvin", Nature 580, 350–354 (2020)', href: 'https://doi.org/10.1038/s41586-020-2171-6' },
+  { text: 'G. Burkard, T. D. Ladd, A. Pan, J. M. Nichol, J. R. Petta, "Semiconductor spin qubits", Reviews of Modern Physics 95, 025003 (2023)', href: 'https://doi.org/10.1103/RevModPhys.95.025003' },
+  { text: 'C. D. Bruzewicz, J. Chiaverini, R. McConnell, J. M. Sage, "Trapped-ion quantum computing: Progress and challenges", Applied Physics Reviews 6, 021314 (2019)', href: 'https://doi.org/10.1063/1.5088164', note: 'trapped-ion qubits, gates, state detection' },
+  { text: 'K. Mølmer, A. Sørensen, "Multiparticle entanglement of hot trapped ions", Physical Review Letters 82, 1835 (1999)', href: 'https://doi.org/10.1103/PhysRevLett.82.1835', note: 'the Mølmer–Sørensen gate' },
+  { text: 'M. Saffman, T. G. Walker, K. Mølmer, "Quantum information with Rydberg atoms", Reviews of Modern Physics 82, 2313 (2010)', href: 'https://doi.org/10.1103/RevModPhys.82.2313', note: 'Rydberg blockade and gates' },
+  { text: 'D. Bluvstein et al., "Logical quantum processor based on reconfigurable atom arrays", Nature 626, 58–65 (2024)', href: 'https://doi.org/10.1038/s41586-023-06927-3', note: 'reconfigurable atom arrays, 280 physical qubits' },
+  { text: 'N.-C. Chiu et al., "Continuous operation of a coherent 3,000-qubit system", Nature 646, 1075–1080 (2025)', href: 'https://doi.org/10.1038/s41586-025-09596-6', note: 'continuous atom refilling' },
+  { text: 'D. Gottesman, "The Heisenberg Representation of Quantum Computers" (1998)', href: 'https://arxiv.org/abs/quant-ph/9807006', note: 'the Gottesman–Knill theorem' },
+  { text: 'S. Aaronson, D. Gottesman, "Improved simulation of stabilizer circuits", Physical Review A 70, 052328 (2004)', href: 'https://doi.org/10.1103/PhysRevA.70.052328', note: 'stabilizer simulation of thousands of qubits' },
+  { text: 'M. McEwen et al., "Resolving catastrophic error bursts from cosmic rays in large arrays of superconducting qubits", Nature Physics 18, 107–111 (2022)', href: 'https://arxiv.org/abs/2104.05219', note: 'effect of cosmic rays on superconducting qubits' },
+]} />

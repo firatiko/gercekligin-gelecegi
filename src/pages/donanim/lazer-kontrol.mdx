@@ -1,0 +1,48 @@
+---
+layout: ../../layouts/Lesson.astro
+title: Lazer ve kontrol teknikleri
+description: Rabi salınımı, rezonans sapması (detuning), Raman geçişi ve Ramsey girişimiyle bir kuantum kapısının fiziksel olarak nasıl uygulandığını öğren.
+module: Donanım
+moduleHref: donanim/
+step: Modül 2 · ileri ders
+prev: { href: donanim/, title: "Donanım: kübitler gerçekte nasıl yapılır?" }
+next: { href: kripto/, title: "Kuantum bilgisayar Bitcoin'i kırabilir mi?" }
+notebook: 13-laser-control.ipynb
+updated: 7 Aralık 2026
+---
+import LaserControlLab from '../../components/labs/LaserControlLab.astro';
+import Box from '../../components/Box.astro';
+import Sources from '../../components/Sources.astro';
+import Quiz from '../../components/Quiz.astro';
+
+## Bir lazer darbesi nasıl "kapı" olur?
+
+İki uzun ömürlü enerji seviyesi <span class="ket">|0⟩</span> ve <span class="ket">|1⟩</span> arasına rezonans frekansında bir lazer (ya da iki lazerli bir **Raman geçişi**) uyguladığımızda, atomun <span class="ket">|1⟩</span> seviyesinde bulunma olasılığı sinüzoidal olarak salınır. Bu harekete **Rabi salınımı** denir:
+
+<div class="math">P(|1⟩, t) = (Ω / Ω_eff)² · sin²(Ω_eff · t / 2),    Ω_eff = √(Ω² + Δ²)</div>
+
+* **π/2 darbesi (<span class="ket">Ω·t = π/2</span>):** Kübiti tam ekvatora, yani %50/%50 süperpozisyona taşır.
+* **π darbesi (<span class="ket">Ω·t = π</span>):** Kübiti <span class="ket">|0⟩</span>'dan tam <span class="ket">|1⟩</span>'e çevirir (X kapısı).
+* **Rezonans sapması (<span class="ket">Δ ≠ 0</span>):** Lazer frekansı atomun geçiş frekansından saparsa salınım hızlanır (<span class="ket">Ω_eff &gt; Ω</span>) ama genliği <span class="ket">(Ω/Ω_eff)²</span> oranında küçülür; artık tam %100 <span class="ket">|1⟩</span>'e ulaşılamaz.
+
+## Ramsey girişimi ve T₂* ölçümü
+
+Bir kübitin fazını ne kadar koruduğunu ölçmek için **Ramsey deneyi** yapılır: önce bir <span class="ket">π/2</span> darbesi uygulanır, ardından lazer kapatılıp <span class="ket">τ</span> süresi beklenir ve ikinci bir <span class="ket">π/2</span> darbesiyle ölçüm alınır. Bekleme sırasında frekans sapması <span class="ket">Δ</span> faz biriktirir; çevre gürültüsü ise saçakların kontrastını <span class="ket">e^(−τ/T₂*)</span> ile söndürür.
+
+<LaserControlLab />
+
+<Box kind="basit">
+  <ul>
+    <li><b>Dönen dalga yaklaşımı (RWA):</b> Yüksek frekanslı optik salınımlar elenerek yalnızca zarf (Rabi) dinamiği çizilmiştir.</li>
+    <li><b>Üstel Ramsey sönümü:</b> Saçak kontrastı burada <span class="ket">e^(−τ/T₂*)</span> ile azalıyor. Yavaş değişen (yarı durağan) frekans gürültüsünde sönüm çoğu zaman Gauss biçimlidir, yani <span class="ket">e^(−(τ/T₂*)²)</span>. Ramsey modunda π/2 darbeleri de anlık kabul edilir.</li>
+    <li><b>İdeal darbe şekli:</b> Gerçek cihazlarda komşu enerji seviyelerine sızıntıyı önlemek için dikdörtgen darbe yerine Gauss veya DRAG darbe şekilleri kullanılır.</li>
+  </ul>
+</Box>
+
+<Quiz id="laser" />
+
+<Sources items={[
+  { text: 'C. J. Foot, Atomic Physics, Oxford University Press (2005)', href: 'https://global.oup.com/academic/product/atomic-physics-9780198506966', note: 'Bölüm 7: Rabi salınımı ve Ramsey saçakları' },
+  { text: 'C. D. Bruzewicz ve ark., "Trapped-ion quantum computing: Progress and challenges", Applied Physics Reviews 6, 021314 (2019)', href: 'https://doi.org/10.1063/1.5088164' },
+  { text: 'M. Saffman, T. G. Walker, K. Mølmer, "Quantum information with Rydberg atoms", Reviews of Modern Physics 82, 2313 (2010)', href: 'https://doi.org/10.1103/RevModPhys.82.2313' },
+]} />

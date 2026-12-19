@@ -1,0 +1,66 @@
+---
+layout: ../../layouts/Lesson.astro
+title: Girişim
+description: Genlikler olasılık değildir; işaretleri ve fazları vardır. Bu yüzden birbirlerini güçlendirebilir ya da söndürebilirler. Kuantum algoritmalarının bütün gücü buradan gelir.
+module: Temeller
+moduleHref: temeller/
+step: Ders 3 / 4
+prev: { href: temeller/olcum/, title: Süperpozisyon ve ölçüm }
+next: { href: temeller/dolaniklik/, title: Dolanıklık }
+notebook: 03-interference.ipynb
+updated: 30 Kasım 2026
+---
+import InterferenceLab from '../../components/labs/InterferenceLab.astro';
+import Box from '../../components/Box.astro';
+import Sources from '../../components/Sources.astro';
+import Quiz from '../../components/Quiz.astro';
+
+## İki kez Hadamard
+
+<span class="ket">|0⟩</span>'a bir H kapısı uygularsan %50–%50 bir süperpozisyon elde edersin. Bu durumu ölçmek bir yazı-tura atmak gibidir. Peki rastgele görünen bu duruma **bir H daha** uygularsan ne olur? Sezgimiz "yine rastgele" der. Ama sonuç kesin olarak <span class="ket">|0⟩</span>'dır.
+
+Matrislerle adım adım gidelim. <span class="ket">H|0⟩ = (|0⟩ + |1⟩)/√2</span> ve <span class="ket">H|1⟩ = (|0⟩ − |1⟩)/√2</span>. O hâlde:
+
+<div class="math">H·H|0⟩ = (1/√2)·[H|0⟩ + H|1⟩] = ½·[(|0⟩ + |1⟩) + (|0⟩ − |1⟩)] = |0⟩</div>
+
+<span class="ket">|0⟩</span>'a iki yoldan gelinir ve iki katkı da +½'dir, toplanır: **yapıcı girişim**. <span class="ket">|1⟩</span>'e de iki yoldan gelinir ama katkılar +½ ve −½'dir, birbirini götürür: **yıkıcı girişim**.
+
+Bu, olasılıklarla asla olmayacak bir şey. Olasılıklar hep pozitiftir ve sadece toplanabilir. Genlikler ise negatif ya da karmaşık olabilir, bu yüzden birbirini **söndürebilir**.
+
+## Fazı sen ayarla
+
+İki H'nin arasına bir faz kapısı <span class="ket">P(φ) = diag(1, e<sup>iφ</sup>)</span> koyalım. Bu kapı ilk süperpozisyondaki <span class="ket">|1⟩</span> bileşeninin fazını döndürür ama ölçüm olasılıklarını değiştirmez. Son H'den sonraki genlikler:
+
+<div class="math">|0⟩ için (1 + e<sup>iφ</sup>)/2 &nbsp;&nbsp;·&nbsp;&nbsp; |1⟩ için (1 − e<sup>iφ</sup>)/2 &nbsp;&nbsp;⇒&nbsp;&nbsp; P(0) = cos²(φ/2)</div>
+
+<InterferenceLab />
+
+φ'yi 0'dan 180°'ye kaydır. 3. adımda ölçüm olasılıkları hiç değişmiyor (çubuk yükseklikleri aynı, sadece renk yani faz değişiyor). Ama 4. adımda sonuç kesin 0'dan kesin 1'e kayıyor. İkinci kapı, fazı ölçülebilir bir olasılığa çeviriyor.
+
+Bu deney, ışıkla yapılan **Mach–Zehnder interferometresinin** kübit karşılığıdır: bir ışın bölücü (H), iki koldan birinde yol farkı (faz) ve ikinci bir ışın bölücü (H). Kollardan birinin uzunluğunu değiştirdikçe ışık bir dedektörden diğerine geçer.
+
+## Algoritmalar neden işe yarıyor?
+
+Bir kuantum algoritmasını tasarlamak, kabaca şu demektir: devreyi öyle kur ki **yanlış cevaplara giden yolların genlikleri birbirini söndürsün, doğru cevaba gidenler birbirini güçlendirsin**. Ardından ölçüm büyük olasılıkla doğru cevabı verir.
+
+- **Deutsch–Jozsa** algoritmasında yukarıdaki deneyin neredeyse aynısı var. Bir fonksiyonun özelliği fazlara yazılır ve son H kapıları bu fazları kesin bir ölçüm sonucuna çevirir.
+- **Grover araması** aranan cevabın genliğini her adımda biraz büyütür ("genlik büyütme").
+- **Shor algoritması** periyodu bulmak için kuantum Fourier dönüşümünün girişimini kullanır. <a href="../../kripto/">Kuantum ve Kripto</a> dersinde bunu çalıştırabilirsin.
+
+<Box kind="dikkat">
+  <p>"Kuantum bilgisayar tüm cevapları aynı anda dener, bu yüzden hızlıdır" cümlesi çok yaygın ama yanlış. Süperpozisyon tek başına hız kazandırmaz: ölçtüğünde sadece tek, rastgele bir sonuç alırsın. Hız avantajı sadece, girişimi yanlış cevapları söndürecek şekilde düzenlemenin mümkün olduğu belirli problemlerde ortaya çıkar. Bu yüzden kuantum bilgisayarlar her işi hızlandırmaz.</p>
+</Box>
+
+<Box kind="basit">
+  <ul>
+    <li>Gerçek cihazlarda fazlar zamanla rastgele kayar (<b>dekoherans</b>). Kayma büyüdükçe girişim zayıflar ve sonuçlar gürültülü hâle gelir. Buradaki laboratuvar kusursuz, gürültüsüz bir kübit varsayıyor. Gürültü ve hata düzeltme Aşama 3'ün konusu.</li>
+  </ul>
+</Box>
+
+<Quiz id="girisim" />
+
+<Sources items={[
+  { text: 'M. A. Nielsen, I. L. Chuang, Quantum Computation and Quantum Information, Cambridge University Press (2010)', href: 'https://doi.org/10.1017/CBO9780511976667', note: 'Bölüm 1.4.3–1.4.4 (Deutsch ve Deutsch–Jozsa), 6 (Grover), 5 (QFT ve Shor)' },
+  { text: 'D. Deutsch, R. Jozsa, "Rapid solution of problems by quantum computation", Proc. R. Soc. Lond. A 439, 553–558 (1992)', href: 'https://doi.org/10.1098/rspa.1992.0167' },
+  { text: 'S. Aaronson, "The Limits of Quantum Computers", Scientific American 298(3), 62–69 (2008)', href: 'https://doi.org/10.1038/scientificamerican0308-62', note: '"Her şeyi aynı anda dener" yanılgısı üzerine' },
+]} />

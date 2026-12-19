@@ -1,0 +1,94 @@
+---
+/** Ders 1: tek kübit, θ/φ kaydırıcıları ve kapı düğmeleri ile Bloch küresi. */
+import { getLang } from '../../lib/i18n';
+const en = getLang(Astro.url) === 'en';
+---
+<div class="lab" data-lab="bloch-explorer">
+  <div class="lab-head"><span class="lab-title">{en ? 'Bloch sphere explorer' : 'Bloch küresi gezgini'}</span><span class="lab-tag">{en ? 'Interactive' : 'Etkileşimli'}</span></div>
+  <div class="lab-grid">
+    <div>
+      <canvas class="bloch" aria-label={en ? "The qubit state on the Bloch sphere" : "Kübitin Bloch küresi üzerindeki durumu"}></canvas>
+    </div>
+    <div>
+      <div class="slider"><label for="be-theta">{en ? 'θ (latitude)' : 'θ (enlem)'}</label><input id="be-theta" type="range" min="0" max="180" step="1" value="0"><output>0°</output></div>
+      <div class="slider"><label for="be-phi">{en ? 'φ (phase)' : 'φ (faz)'}</label><input id="be-phi" type="range" min="0" max="359" step="1" value="0"><output>0°</output></div>
+      <p class="hint" style="margin:0.2rem 0 0.4rem">{en ? 'Or apply a gate and watch how the arrow turns:' : 'Ya da bir kapı uygula, okun nasıl döndüğünü izle:'}</p>
+      <div class="controls">
+        <button class="btn small" data-gate="X" title={en ? "Rotates by π about the x axis" : "π kadar x ekseni etrafında döndürür"}>X</button>
+        <button class="btn small" data-gate="Z" title={en ? "Rotates by π about the z axis" : "π kadar z ekseni etrafında döndürür"}>Z</button>
+        <button class="btn small" data-gate="H" title={en ? "π about the (x+z)/√2 axis" : "(x+z)/√2 ekseni etrafında π"}>H</button>
+        <button class="btn small" data-gate="S" title={en ? "π/2 about the z axis" : "z ekseni etrafında π/2"}>S</button>
+        <button class="btn small" data-gate="T" title={en ? "π/4 about the z axis" : "z ekseni etrafında π/4"}>T</button>
+        <button class="btn small" data-reset>↺ |0⟩</button>
+      </div>
+      <div class="readout" aria-live="polite">
+        <div>|ψ⟩ = <span data-out="state"></span></div>
+        <div>P(0) = <span data-out="p0"></span> · P(1) = <span data-out="p1"></span></div>
+        <div class="muted">{en ? 'Bloch vector' : 'Bloch vektörü'} (x, y, z) = <span data-out="vec"></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { QState, rotGate, phase, HN, XN, ZN, fmtAmp } from '../../lib/quantum';
+  import { drawBloch, stateColor } from '../../lib/bloch-canvas';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-lab="bloch-explorer"]')) {
+    const canvas = root.querySelector('canvas')!;
+    const th = root.querySelector<HTMLInputElement>('#be-theta')!, ph = root.querySelector<HTMLInputElement>('#be-phi')!;
+    let st = new QState(1);
+    let busy = false;
+
+    const fromSliders = () => {
+      const t = (+th.value * Math.PI) / 180, p = (+ph.value * Math.PI) / 180;
+      st = QState.fromAmplitudes(1, [[Math.cos(t / 2), 0], [Math.sin(t / 2) * Math.cos(p), Math.sin(t / 2) * Math.sin(p)]]);
+    };
+    const toSliders = () => {
+      const [a, b] = [st.amp(0), st.amp(1)];
+      const ra = Math.hypot(a[0], a[1]), rb = Math.hypot(b[0], b[1]);
+      const theta = 2 * Math.atan2(rb, ra);
+      let phi = rb > 1e-9 && ra > 1e-9 ? Math.atan2(b[1], b[0]) - Math.atan2(a[1], a[0]) : 0;
+      phi = ((phi % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      th.value = String(Math.round((theta * 180) / Math.PI));
+      ph.value = String(Math.round((phi * 180) / Math.PI) % 360);
+    };
+    const render = (s: QState) => {
+      const v = s.bloch(0);
+      drawBloch(canvas, [{ v, color: stateColor(v.z) }]);
+      const a = s.amp(0), b = s.amp(1);
+      const fa = fmtAmp(a[0], a[1]), fb = fmtAmp(b[0], b[1]);
+      const term = (f: { sign: string; text: string }, ket: string, first: boolean) =>
+        `${first ? (f.sign === '−' ? '−' : '') : ` ${f.sign} `}${f.text}${ket}`;
+      const parts: string[] = [];
+      if (s.prob(0) > 1e-6) parts.push(term(fa, '|0⟩', true));
+      if (s.prob(1) > 1e-6) parts.push(term(fb, '|1⟩', parts.length === 0));
+      root.querySelector('[data-out="state"]')!.textContent = parts.join('');
+      root.querySelector('[data-out="p0"]')!.textContent = (s.prob(0) * 100).toFixed(1) + '%';
+      root.querySelector('[data-out="p1"]')!.textContent = (s.prob(1) * 100).toFixed(1) + '%';
+      root.querySelector('[data-out="vec"]')!.textContent = `${v.x.toFixed(2)}, ${v.y.toFixed(2)}, ${v.z.toFixed(2)}`;
+      (th.nextElementSibling as HTMLOutputElement).textContent = th.value + '°';
+      (ph.nextElementSibling as HTMLOutputElement).textContent = ph.value + '°';
+    };
+    const animate = (gate: string) => {
+      if (busy) return; busy = true;
+      const start = st.clone(), t0 = performance.now(), dur = 700;
+      const mat = (t: number) =>
+        gate === 'H' ? rotGate(HN, t) : gate === 'X' ? rotGate(XN, t) : gate === 'Z' ? rotGate(ZN, t)
+        : gate === 'S' ? phase((Math.PI / 2) * t) : phase((Math.PI / 4) * t);
+      const frame = (now: number) => {
+        const t = Math.min(1, (now - t0) / dur), e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+        const s = start.clone().apply1(mat(e), 0);
+        render(s);
+        if (t < 1) requestAnimationFrame(frame); else { st = s; toSliders(); render(st); busy = false; }
+      };
+      requestAnimationFrame(frame);
+    };
+    th.addEventListener('input', () => { fromSliders(); render(st); });
+    ph.addEventListener('input', () => { fromSliders(); render(st); });
+    root.querySelectorAll<HTMLButtonElement>('[data-gate]').forEach((b) => b.addEventListener('click', () => animate(b.dataset.gate!)));
+    root.querySelector('[data-reset]')!.addEventListener('click', () => { th.value = '0'; ph.value = '0'; fromSliders(); render(st); });
+    new ResizeObserver(() => render(st)).observe(canvas);
+    render(st);
+  }
+</script>

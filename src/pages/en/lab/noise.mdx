@@ -1,0 +1,47 @@
+---
+layout: ../../../layouts/Lesson.astro
+title: Noise & decoherence lab
+description: Explore density matrices, T₁ relaxation, T₂ dephasing, depolarizing noise, and readout errors live on the Bloch sphere.
+module: Lab
+moduleHref: en/lab/
+step: Advanced lab
+prev: { href: en/lab/, title: "Lab: build your own circuit" }
+next: { href: en/algorithms/error-correction/, title: "Quantum error correction (QEC) & surface code" }
+notebook: 11-noise-decoherence.ipynb
+updated: 7 December 2026
+---
+import NoiseLab from '../../../components/labs/NoiseLab.astro';
+import Box from '../../../components/Box.astro';
+import Sources from '../../../components/Sources.astro';
+import Quiz from '../../../components/Quiz.astro';
+
+## From ideal circuits to real hardware
+
+In the circuit lab, every gate is ideal and qubits never interact with their surroundings. On a real processor, every microsecond and every control pulse entangles the qubit with its environment (wiring, thermal photons, trap vibrations).
+
+Because of this environmental mixing, we describe a noisy qubit with a **density matrix** <span class="ket">ρ</span> instead of a pure statevector <span class="ket">|ψ⟩</span>. Purity <span class="ket">Tr(ρ²)</span> equals 1 for pure states; as noise builds up, purity drops and the Bloch vector shrinks toward the center of the sphere.
+
+<NoiseLab />
+
+## Four fundamental noise channels
+
+1. **Energy relaxation (<span class="ket">T₁</span>):** An excited <span class="ket">|1⟩</span> state loses energy to the environment and decays toward <span class="ket">|0⟩</span> as <span class="ket">e^(−t/T₁)</span>.
+2. **Pure dephasing (<span class="ket">T_φ</span> and <span class="ket">T₂</span>):** Erases relative phase without changing <span class="ket">|0⟩/|1⟩</span> populations, driving off-diagonal matrix entries to zero and destroying interference. Because <span class="ket">1/T₂ = 1/(2T₁) + 1/T_φ</span>, the physical bound <span class="ket">T₂ ≤ 2·T₁</span> always holds.
+3. **Depolarizing noise (<span class="ket">p</span>):** Random X, Y, or Z gate faults push the state toward the maximally mixed state <span class="ket">I/d</span>.
+4. **Readout error:** Measurement misclassifies 0 as 1 or 1 as 0 at the end of the circuit.
+
+<Box kind="basit">
+  <ul>
+    <li><b>Markovian noise:</b> Real chips also experience correlated 1/f noise, leakage outside the computational subspace, and crosstalk; this lab models standard memoryless Kraus channels.</li>
+    <li><b>Step model:</b> The total time you pick is split evenly over the gates, and T₁/T₂ act on both qubits in every step. The depolarizing probability p is not split: it is applied in full after every gate (after a CNOT, separately on each qubit). With two qubits, single-qubit gates act on q0.</li>
+    <li><b>Depolarizing convention:</b> Here p is the total probability of an X, Y or Z error (p/3 each, the Nielsen–Chuang convention). Qiskit's <code>depolarizing_error(λ, 1)</code> instead mixes with the fully mixed state with weight λ; the two match for λ = 4p/3. This lab's results are compared automatically in the test suite with a Qiskit density-matrix calculation that uses the same channels.</li>
+  </ul>
+</Box>
+
+<Quiz id="noise" />
+
+<Sources items={[
+  { text: 'M. A. Nielsen, I. L. Chuang, Quantum Computation and Quantum Information, Cambridge University Press (2010)', href: 'https://doi.org/10.1017/CBO9780511976667', note: 'Chapter 8: Quantum noise' },
+  { text: 'J. Preskill, "Quantum Computing in the NISQ era and beyond", Quantum 2, 79 (2018)', href: 'https://doi.org/10.22331/q-2018-08-06-79' },
+  { text: 'P. Krantz et al., "A quantum engineer\'s guide to superconducting qubits", Applied Physics Reviews 6, 021318 (2019)', href: 'https://doi.org/10.1063/1.5089550' },
+]} />

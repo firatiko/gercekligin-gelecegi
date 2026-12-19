@@ -1,0 +1,34 @@
+---
+layout: ../layouts/Lesson.astro
+title: Hakkında
+description: Bu platform nedir, içerik nasıl hazırlanıyor ve doğruluğu nasıl kontrol ediliyor?
+updated: 1 Aralık 2026
+---
+import Box from '../components/Box.astro';
+
+## Amaç
+
+Bu platform, kuantum bilgisayarların içinde neler olduğunu **okuyarak ve simülasyonla** öğrenmek için kuruldu. Kuantum hesaplama üzerine iyi kaynakların çoğu İngilizce ve çoğu devre seviyesinde kalıyor. Biz bir adım daha içeri girmek istiyoruz: lazerin bir atoma ne yaptığını, iki atomun nasıl dolanık hâle geldiğini, bir atom kaybolunca ne olduğunu göstermek.
+
+## Doğruluk ilkelerimiz
+
+1. **Kaynak:** Her teknik iddia bir makale, standart ya da ders kitabına dayanır ve sayfanın sonunda listelenir.
+2. **Test:** Tüm simülasyonlar tek bir kuantum motorunu kullanır. Bu motor her değişiklikte, aynı devrelerin IBM'in açık kaynak Qiskit kütüphanesindeki çıktısıyla otomatik olarak karşılaştırılır: bilinen devreler (Bell, GHZ, Grover), rastgele üretilmiş 30 devre, laboratuvardaki bütün kapı türleri, Deutsch–Jozsa, QFT, faz kestirimi, VQE ve QAOA devreleri ve Shor algoritmasının periyot bulma adımı. Aşama 3 laboratuvarları da aynı şekilde denetleniyor: gürültü laboratuvarının yoğunluk matrisi hesabı Qiskit Aer'in T₁/T₂ ve depolarizasyon kanallarıyla, yüzey kodunun stabilizörleri ve kod-çözücüsü Qiskit'in Pauli hesabıyla, Rabi ve Ramsey formülleri sayısal zaman evrimiyle karşılaştırılıyor. Derslerde geçen sayısal iddialar (örneğin Grover'ın başarı olasılığı ya da QAOA'nın ulaşabildiği en iyi değer) da test ediliyor. Şu anda 180'den fazla otomatik test var ve hepsi geçiyor. Qiskit defterleri de yayından önce baştan sona çalıştırılır ve çıktılarıyla birlikte yayımlanır.
+3. **Basitleştirmeleri açıkça yazmak:** Her görselleştirme gerçeği basitleştirir. Neyi basitleştirdiğimizi her sayfada sarı kenarlı bir kutuda yazıyoruz.
+4. **Abartıdan kaçınmak:** "Kuantum" kelimesi sık sık bilimle ilgisi olmayan iddialar için kullanılıyor. Biz sadece yayımlanmış bilimsel sonuçları anlatıyor, belirsiz olanı belirsiz olarak işaretliyoruz.
+5. **Uzman incelemesi:** İçerik yayından önce bir fizikçi tarafından gözden geçirilecek. Bu inceleme tamamlanana kadar site "ön sürüm" olarak işaretli.
+
+<Box kind="not" title="İçerik nasıl hazırlanıyor?">
+  <p>Bu ön sürümün metinleri ve simülasyonları, Anthropic'in yapay zekâ modeli Claude ile birlikte hazırlandı. Kaynaklar ve sayısal doğrulamalar yukarıdaki ilkelere göre yapıldı. Yapay zekâ ile hazırlanan içerik de hata içerebilir. Bu yüzden insan uzman incelemesi ve okuyucu geri bildirimi bu sürecin vazgeçilmez parçası.</p>
+</Box>
+
+## Hata bildir, katkıda bulun
+
+Bir hata gördüysen ya da bir öneri yapmak istersen sayfanın altındaki **Hata bildir** düğmesini kullan. Kod ve içerik açık kaynak: kod (Qiskit defterlerinin kod hücreleri dahil) MIT lisansıyla, ders metinleri ve diğer içerik CC BY 4.0 lisansıyla paylaşılıyor. Kaynak göstermek şartıyla içeriği derslerinde kullanabilirsin.
+
+## Yol haritası
+
+- **Aşama 1 (tamamlandı):** Temeller modülü, 3D donanım simülasyonu, kuantum ve kripto giriş dersi.
+- **Aşama 2 (tamamlandı):** Algoritmalar (Deutsch–Jozsa, Grover, QFT, faz kestirimi ve Shor, VQE/QAOA), kendi devreni kurup 3D donanımda çalıştırabileceğin laboratuvar, her derse Qiskit defteri, İngilizce sürüm.
+- **Aşama 3 (bu sürüm):** Yoğunluk matrisi gürültü laboratuvarı (T₁/T₂, depolarizasyon), d=3 yüzey kodu hata düzeltme (QEC), Rabi/Ramsey lazer kontrolü, BB84 kuantum anahtar dağıtımı ve bu dört ders için yeni Qiskit defterleri. Sıradaki hedefler: uzman incelemesi, okul ve üniversite iş birlikleri.
+- **Keşif (v0.3.1):** Beyinden triptofana: 15 cm'den 1 nm'ye 3D ölçek yolculuğu ve mikrotübüllerdeki triptofan ağlarında süper ışıma laboratuvarı. Popüler bir iddiayı gerçek fizikle sınayan ilk vaka çalışması.

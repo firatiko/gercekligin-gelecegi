@@ -1,0 +1,104 @@
+---
+/** VQE: H = −Z₀Z₁ − h(X₀ + X₁), ansatz RY(θ₀)⊗RY(θ₁) → CNOT. Enerji yüzeyi + parametre kaydırma kuralıyla gradyan inişi. */
+import { VQEL } from '../../lib/labtext';
+import { getLang } from '../../lib/i18n';
+const t = VQEL[getLang(Astro.url)];
+---
+<div class="lab" data-lab="vqe">
+  <div class="lab-head"><span class="lab-title">{t.title}</span><span class="lab-tag">{t.tag}</span></div>
+  <div class="vq-grid">
+    <div>
+      <p class="st">{t.land}</p>
+      <div class="hm-wrap"><canvas class="hm" data-hm></canvas><canvas class="hm over" data-over></canvas></div>
+      <div class="axis"><span>θ₀ = −π</span><span>θ₀ →</span><span>+π</span></div>
+    </div>
+    <div>
+      <div class="slider"><label>{t.h}</label><input data-h type="range" min="0" max="2" step="0.05" value="1"><output></output></div>
+      <label class="chk"><input type="checkbox" data-ent checked> {t.ent}</label>
+      <div class="controls">
+        <button class="btn small primary" data-opt>{t.opt}</button>
+        <button class="btn small" data-rand>{t.reset}</button>
+      </div>
+      <div class="readout" aria-live="polite">
+        <div>θ₀ = <b data-t0></b>, θ₁ = <b data-t1></b></div>
+        <div>{t.E}: <b data-e></b></div>
+        <div>{t.exact}: <b data-ex></b></div>
+        <div>{t.gap}: <b data-gap></b></div>
+        <div class="muted" data-note style="margin-top:.4rem"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<style>
+  .vq-grid { display: grid; grid-template-columns: minmax(240px, 380px) 1fr; gap: 1.4rem; align-items: start; }
+  @media (max-width: 760px) { .vq-grid { grid-template-columns: 1fr; } }
+  .st { font-size: .85rem; color: var(--muted); margin: 0 0 .4rem; }
+  .hm-wrap { position: relative; width: 100%; aspect-ratio: 1; }
+  .hm { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 10px; border: 1px solid var(--line); }
+  .over { cursor: crosshair; border-color: transparent; }
+  .axis { display: flex; justify-content: space-between; font-size: .75rem; color: var(--muted); font-family: var(--mono); margin-top: .2rem; }
+  .chk { display: flex; gap: .5rem; align-items: center; font-size: .93rem; margin: .4rem 0; }
+  .slider { grid-template-columns: 8rem 1fr 3.5rem; }
+</style>
+<script>
+  import { vqeState, isingEnergy, isingGround } from '../../lib/algorithms';
+  import { drawHeatmap, prepCanvas } from '../../lib/charts';
+  import { VQEL } from '../../lib/labtext';
+  const t = VQEL[document.documentElement.lang === 'en' ? 'en' : 'tr'];
+  const PI = Math.PI, G = 60;
+  /** Açıyı [−π, π) aralığına sar (enerji 2π periyodik) */
+  const wrap = (a: number) => ((((a + PI) % (2 * PI)) + 2 * PI) % (2 * PI)) - PI;
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-lab="vqe"]')) {
+    const hm = root.querySelector<HTMLCanvasElement>('[data-hm]')!, over = root.querySelector<HTMLCanvasElement>('[data-over]')!;
+    const hIn = root.querySelector<HTMLInputElement>('[data-h]')!, ent = root.querySelector<HTMLInputElement>('[data-ent]')!;
+    let th = [2.2, -2.4], path: number[][] = [], timer: number | null = null;
+    const E = (a: number, b: number) => isingEnergy(vqeState(a, b, ent.checked), 1, +hIn.value);
+    const toXY = (a: number, b: number, w: number, h: number) => [((a + PI) / (2 * PI)) * w, h - ((b + PI) / (2 * PI)) * h];
+    const drawMap = () => {
+      const grid = new Float64Array(G * G);
+      for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) grid[j * G + i] = E(-PI + (2 * PI * (i + 0.5)) / G, -PI + (2 * PI * (j + 0.5)) / G);
+      let lo = Infinity, hi = -Infinity; for (const v of grid) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      drawHeatmap(hm, grid, G, G, lo, hi);
+    };
+    const drawOver = () => {
+      const { ctx, w, h } = prepCanvas(over);
+      if (path.length > 1) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); path.forEach(([a, b], i) => { const [x, y] = toXY(a, b, w, h); const jump = i > 0 && (Math.abs(a - path[i - 1][0]) > PI || Math.abs(b - path[i - 1][1]) > PI); i && !jump ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); }
+      const [x, y] = toXY(th[0], th[1], w, h);
+      ctx.fillStyle = '#35e8ff'; ctx.strokeStyle = '#0b1020'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = '11px ui-monospace, monospace'; ctx.fillText('θ₁ ↑', 6, 14);
+    };
+    const readout = () => {
+      const e = E(th[0], th[1]), ex = isingGround(1, +hIn.value);
+      (hIn.nextElementSibling as HTMLOutputElement).textContent = (+hIn.value).toFixed(2);
+      root.querySelector('[data-t0]')!.textContent = th[0].toFixed(3);
+      root.querySelector('[data-t1]')!.textContent = th[1].toFixed(3);
+      root.querySelector('[data-e]')!.textContent = e.toFixed(4);
+      root.querySelector('[data-ex]')!.textContent = ex.toFixed(4);
+      root.querySelector('[data-gap]')!.textContent = (e - ex).toFixed(4);
+      root.querySelector('[data-note]')!.textContent = (ent.checked ? t.yesEnt : t.noEnt) + (path.length > 1 ? ` (${path.length - 1} ${t.steps})` : '');
+    };
+    const all = () => { drawMap(); drawOver(); readout(); };
+    // Parametre kaydırma kuralı: ∂E/∂θ = [E(θ + π/2) − E(θ − π/2)] / 2 (RY kapıları için kesin)
+    const grad = (a: number, b: number) => [(E(a + PI / 2, b) - E(a - PI / 2, b)) / 2, (E(a, b + PI / 2) - E(a, b - PI / 2)) / 2];
+    const optimize = () => {
+      if (timer) clearInterval(timer);
+      path = [[...th]]; let n = 0;
+      timer = window.setInterval(() => {
+        const g = grad(th[0], th[1]); th = [wrap(th[0] - 0.25 * g[0]), wrap(th[1] - 0.25 * g[1])]; path.push([...th]); n++;
+        drawOver(); readout();
+        if (n >= 60 || Math.hypot(g[0], g[1]) < 1e-4) { clearInterval(timer!); timer = null; }
+      }, 60);
+    };
+    over.addEventListener('click', (e) => {
+      const r = over.getBoundingClientRect();
+      th = [-PI + ((e.clientX - r.left) / r.width) * 2 * PI, -PI + (1 - (e.clientY - r.top) / r.height) * 2 * PI]; path = []; drawOver(); readout();
+    });
+    hIn.addEventListener('input', () => { path = []; all(); });
+    ent.addEventListener('change', () => { path = []; all(); });
+    root.querySelector('[data-opt]')!.addEventListener('click', optimize);
+    root.querySelector('[data-rand]')!.addEventListener('click', () => { if (timer) clearInterval(timer); th = [(Math.random() * 2 - 1) * PI, (Math.random() * 2 - 1) * PI]; path = []; drawOver(); readout(); });
+    new ResizeObserver(() => all()).observe(hm);
+    all();
+  }
+</script>

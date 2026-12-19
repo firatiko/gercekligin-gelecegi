@@ -1,0 +1,84 @@
+---
+layout: ../../layouts/Lesson.astro
+title: Kuantum Fourier dönüşümü
+description: Kuantum Fourier dönüşümü (QFT), bir sayıyı bir "frekansa", bir periyodu ise ölçülebilir tepelere çevirir. Shor algoritmasının ve faz kestiriminin kalbi.
+module: Algoritmalar
+moduleHref: algoritmalar/
+step: Ders 3 / 6
+prev: { href: algoritmalar/grover/, title: Grover araması }
+next: { href: algoritmalar/faz-kestirimi/, title: Faz kestirimi ve Shor }
+notebook: 07-qft.ipynb
+updated: 1 Aralık 2026
+---
+import QFTLab from '../../components/labs/QFTLab.astro';
+import Box from '../../components/Box.astro';
+import Sources from '../../components/Sources.astro';
+import Quiz from '../../components/Quiz.astro';
+
+## Klasik Fourier dönüşümü
+
+Fourier dönüşümü bir sinyali frekanslarına ayırır: bir müzik kaydında hangi notaların çaldığını, bir titreşim sensöründe hangi frekansta sarsıntı olduğunu bulmak için kullanılır. N noktalı ayrık Fourier dönüşümü, N sayıyı alıp yine N sayı verir. Hızlı Fourier dönüşümü (FFT) bunu yaklaşık <span class="ket">N·log N</span> işlemde yapar.
+
+## Kuantum sürümü
+
+**Kuantum Fourier dönüşümü** aynı dönüşümü bir kuantum durumunun **genliklerine** uygular. n kübitte N = 2<sup>n</sup> taban durumu vardır ve QFT her taban durumunu şöyle dönüştürür:
+
+<div class="math">QFT |x⟩ = (1/√N) · Σ<sub>y</sub> e<sup>2πi·x·y/N</sup> |y⟩</div>
+
+Yani <span class="ket">|x⟩</span> girişi, bütün çıkış durumlarına eşit büyüklükte dağılır, ama her birinin fazı <span class="ket">x·y/N</span> tur kadar döner. Giriş sayısı x, çıkışta bir **frekansa** dönüşür.
+
+<QFTLab />
+
+İki şeyi dene:
+
+1. **Taban durumu:** x = 1 seç. Çıktıdaki oklar soldan sağa her adımda 360°/16 = 22,5° dönüyor. x = 4 seçince her adımda 90° dönüyorlar. Bütün olasılıklar eşit; bilgi tamamen fazlarda.
+2. **Periyodik durum:** periyodu r = 4 seç. Giriş |0⟩, |4⟩, |8⟩, |12⟩'nin süperpozisyonu. Çıktı sadece 0, 4, 8, 12'de sıfırdan farklı, yani N/r'nin katlarında. Kaydırmayı değiştir: çıktıdaki **fazlar** değişiyor ama **büyüklükler** aynı kalıyor. Periyodu bulmak için başlangıç noktasını bilmemiz gerekmiyor.
+
+İkinci gözlem Shor algoritmasının kalbidir: QFT, gizli bir periyodu ölçülebilir tepelere çevirir.
+
+## Devre
+
+QFT, n kübitte sadece Hadamard ve kontrollü faz kapılarıyla kurulur: ilk kübite bir H, ardından ona diğer kübitlerden giderek küçülen açılarla (π/2, π/4, π/8 …) kontrollü faz dönüşleri, sonra ikinci kübit için aynısı ve böyle devam eder. En sonda kübitlerin sırası SWAP kapılarıyla ters çevrilir. Toplam kapı sayısı yaklaşık <span class="ket">n²/2</span>'dir.
+
+Bunun bir sebebi var: QFT'nin çıktısı aslında bir **çarpım durumu**. Her kübit, x'e bağlı olarak farklı hızda dönen kendi fazını taşır ve bu fazlar teker teker kurulabilir.
+
+<Box kind="dikkat">
+  <p>"QFT, FFT'den üstel olarak hızlı" ifadesi kapı sayısı açısından doğru (n² yerine n·2<sup>n</sup>), ama bu, kuantum bilgisayarın klasik verilerin Fourier dönüşümünü daha hızlı hesaplayacağı anlamına gelmez. Bir veri dizisini genliklere yüklemek ve çıktıdaki genlikleri okumak çok maliyetlidir; ölçüm her seferinde sadece tek bir y verir. QFT, girişini ve çıkışını doğrudan bir kuantum devresinin parçası olarak kullanan algoritmalarda (faz kestirimi, Shor) işe yarar.</p>
+</Box>
+
+<Box kind="dikkat" title="Kübit sırası: Qiskit ve ders kitapları">
+  <p>Bu sitede ve Qiskit'te bir sayı kübitlerden <span class="ket">x = q₀·2⁰ + q₁·2¹ + … + qₙ₋₁·2ⁿ⁻¹</span> diye okunur: q0 en düşük basamaktır ve etiketlerde <b>en sağa</b> yazılır (<span class="ket">&#124;0001⟩</span> = 1). Nielsen & Chuang ise <span class="ket">&#124;j₁j₂…jₙ⟩</span> yazar ve j₁ <b>en yüksek</b> basamaktır; QFT devresini de bu kübit en üstte olacak şekilde çizer. Bu yüzden kitaptaki devre ile Qiskit'in çizdiği devre birbirinin aynadaki görüntüsü gibi görünür. İkisi de aynı matematiksel dönüşümü yapar: Qiskit'in <code>QFTGate</code>'i sondaki SWAP'larla birlikte yukarıdaki tanımın aynısıdır. Ders kitabıyla karşılaştırırken etiketleri sağdan sola okumak yeterli.</p>
+</Box>
+
+## Qiskit ile dene
+
+```python
+import numpy as np
+from qiskit import QuantumCircuit
+from qiskit.circuit.library import QFTGate
+from qiskit.quantum_info import Statevector
+
+n, x = 4, 1
+qc = QuantumCircuit(n)
+qc.x(0)                        # |x⟩ = |0001⟩ (x = 1, Qiskit sırası)
+qc.append(QFTGate(n), range(n))
+
+amp = Statevector(qc).data
+print(np.round(np.abs(amp), 3))                     # hepsi 0.25
+print(np.round(np.angle(amp, deg=True), 1)[:5])     # 0, 22.5, 45, 67.5, 90 derece
+```
+
+<Box kind="basit">
+  <ul>
+    <li>Laboratuvar QFT'yi kapılarla değil, tanımındaki formülle doğrudan hesaplıyor. Sitenin motoru bu hesabı Qiskit'in <code>QFTGate</code> kapısının çıktısıyla karşılaştırarak test ediyor.</li>
+    <li>Gerçek cihazlarda çok küçük açılı kontrollü faz kapıları gürültüye karşı hassastır. Pratikte bu kapıların bir kısmı atılarak "yaklaşık QFT" kullanılabilir.</li>
+  </ul>
+</Box>
+
+<Quiz id="qft" />
+
+<Sources items={[
+  { text: 'D. Coppersmith, "An approximate Fourier transform useful in quantum factoring", IBM Research Report RC19642 (1994)', href: 'https://arxiv.org/abs/quant-ph/0201067' },
+  { text: 'P. W. Shor, "Polynomial-time algorithms for prime factorization and discrete logarithms on a quantum computer", SIAM Journal on Computing 26(5), 1484–1509 (1997)', href: 'https://arxiv.org/abs/quant-ph/9508027' },
+  { text: 'M. A. Nielsen, I. L. Chuang, Quantum Computation and Quantum Information, Cambridge University Press (2010)', href: 'https://doi.org/10.1017/CBO9780511976667', note: 'Bölüm 5.1 (QFT ve çarpım gösterimi)' },
+]} />

@@ -1,0 +1,95 @@
+---
+layout: ../../../layouts/Lesson.astro
+title: "Grover's search"
+description: A classical computer finds the marked item in an unsorted list of N items in N/2 tries on average; Grover's algorithm needs about (π/4)√N steps. The secret is a "reflection about the mean".
+module: Algorithms
+moduleHref: en/algorithms/
+step: Lesson 2 / 6
+prev: { href: en/algorithms/deutsch-jozsa/, title: Deutsch–Jozsa }
+next: { href: en/algorithms/qft/, title: Quantum Fourier transform }
+notebook: 06-grover.ipynb
+updated: 1 December 2026
+---
+import GroverLab from '../../../components/labs/GroverLab.astro';
+import Box from '../../../components/Box.astro';
+import Sources from '../../../components/Sources.astro';
+import Quiz from '../../../components/Quiz.astro';
+
+## The problem
+
+Among N possible answers, **one** is the answer we are looking for. We have an oracle that tells whether an answer is right, but the answers have no structure at all (they are not sorted, there are no hints). Classically the only way is to try them one by one: N/2 tries on average, N−1 in the worst case.
+
+In 1996 Lov Grover showed that a quantum computer can do this with about <span class="ket">(π/4)·√N</span> oracle queries. For a million items that means about 785 queries instead of half a million.
+
+## A two-step loop
+
+1. **Start:** H on all qubits. Every answer has amplitude <span class="ket">1/√N</span>.
+2. **Oracle:** flips the sign of the amplitude of the marked answer (phase kickback, as in the previous lesson). The probabilities do not change.
+3. **Diffusion:** **reflects** every amplitude **about the mean**: <span class="ket">a → 2·mean − a</span>.
+
+Because the oracle made the marked amplitude negative, the mean drops a little. In the reflection this amplitude, far below the mean, jumps far above it, while the others shrink a little. As steps 2 and 3 repeat, the marked amplitude grows.
+
+<GroverLab />
+
+Press the "① Oracle" and "② Diffusion" buttons in turn and watch the yellow mean line. With 3 qubits (N = 8) the success probability reaches 94.5% after 2 iterations. Do one more iteration and the probability **drops**: in Grover's algorithm you have to stop at the right moment.
+
+## The geometric picture
+
+Grover's algorithm is really a rotation in a two-dimensional plane. One axis is the marked state <span class="ket">|w⟩</span>, the other is the equal superposition of everything else. The starting state lies in this plane at a small angle θ with <span class="ket">sin θ = 1/√N</span>. Each iteration (oracle + diffusion) rotates the state by 2θ towards <span class="ket">|w⟩</span>. After k iterations:
+
+<div class="math">P(success) = sin²((2k + 1)·θ)</div>
+
+The curve in the lab is exactly this formula. Reaching about π/2 takes <span class="ket">k ≈ (π/4)·√N</span> iterations. Any more starts to rotate the state away from |w⟩. If there are M marked answers, the number of iterations needed is <span class="ket">(π/4)·√(N/M)</span>.
+
+## Diffusion in a circuit
+
+The diffusion operation is written <span class="ket">2|s⟩⟨s| − I</span>, where |s⟩ is the equal superposition. In a circuit it is built like this: H on all qubits, then X, then a multi-controlled Z, then X and H again. This sequence gives the diffusion up to a global phase of −1; since a global phase cannot be measured, the result is the same.
+
+<Box kind="dikkat">
+  <p>Grover's algorithm is often described as "quantum database search", but this is misleading. For the algorithm to work, the data must be inside the quantum computer as an oracle circuit. Loading a classical database into that form already takes at least N steps. Grover's real field of use is problems whose answer is <b>easy to check</b> but <b>hard to find</b> (for example trying out a cipher key or searching for a solution that satisfies a constraint problem).</p>
+</Box>
+
+<Box kind="guven" title="How large is the speed-up?">
+  <p>Grover's square-root speed-up is a proven limit: no quantum algorithm for unstructured search can use fewer than about √N queries (Bennett, Bernstein, Brassard and Vazirani, 1997). But a speed-up of only a square root melts away in practice once you consider that an error-corrected quantum computer will perform each operation far more slowly than a classical processor. A 2021 analysis argues that quadratic speed-ups are very hard to turn into a real advantage on foreseeable hardware. This is why Grover's impact is discussed mostly in cryptography: doubling key lengths is considered enough to protect symmetric ciphers against Grover.</p>
+</Box>
+
+## Try it with Qiskit
+
+Let us search for <span class="ket">|101⟩</span> with 3 qubits. The oracle and the diffusion are built from a multi-controlled Z (H + multi-controlled X + H):
+
+```python
+from qiskit import QuantumCircuit
+from qiskit.quantum_info import Statevector
+
+def mcz(qc, qubits):                     # multi-controlled Z
+    qc.h(qubits[-1]); qc.mcx(qubits[:-1], qubits[-1]); qc.h(qubits[-1])
+
+n, marked = 3, "101"                     # Qiskit order: the leftmost bit is q2
+qs = list(range(n))
+qc = QuantumCircuit(n)
+qc.h(qs)
+for _ in range(2):                       # (π/4)·√8 ≈ 2 iterations
+    zeros = [q for q in qs if marked[::-1][q] == "0"]
+    qc.x(zeros); mcz(qc, qs); qc.x(zeros)              # oracle
+    qc.h(qs); qc.x(qs); mcz(qc, qs); qc.x(qs); qc.h(qs)  # diffusion
+
+p = Statevector(qc).probabilities_dict()
+print(round(p["101"], 4))                # 0.9453
+```
+
+<Box kind="basit">
+  <ul>
+    <li>The lab applies the diffusion directly as a "reflection about the mean" and treats the oracle as an ideal sign flip. In a real circuit both rely on multi-controlled gates and their decomposition into more basic gates; the circuit gets deeper as the number of qubits grows.</li>
+    <li>There is no noise. On real devices deep Grover circuits do not give reliable results beyond a few qubits without error correction.</li>
+  </ul>
+</Box>
+
+<Quiz id="grover" />
+
+<Sources items={[
+  { text: 'L. K. Grover, "A fast quantum mechanical algorithm for database search", Proc. 28th ACM STOC, 212–219 (1996)', href: 'https://arxiv.org/abs/quant-ph/9605043' },
+  { text: 'C. H. Bennett, E. Bernstein, G. Brassard, U. Vazirani, "Strengths and weaknesses of quantum computing", SIAM Journal on Computing 26(5), 1510–1523 (1997)', href: 'https://arxiv.org/abs/quant-ph/9701001', note: 'the √N lower bound' },
+  { text: 'M. Boyer, G. Brassard, P. Høyer, A. Tapp, "Tight bounds on quantum searching", Fortschritte der Physik 46, 493–505 (1998)', href: 'https://arxiv.org/abs/quant-ph/9605034', note: 'more than one marked item' },
+  { text: 'R. Babbush et al., "Focus beyond quadratic speedups for error-corrected quantum advantage", PRX Quantum 2, 010103 (2021)', href: 'https://doi.org/10.1103/PRXQuantum.2.010103' },
+  { text: 'M. A. Nielsen, I. L. Chuang, Quantum Computation and Quantum Information, Cambridge University Press (2010)', href: 'https://doi.org/10.1017/CBO9780511976667', note: 'Chapter 6' },
+]} />

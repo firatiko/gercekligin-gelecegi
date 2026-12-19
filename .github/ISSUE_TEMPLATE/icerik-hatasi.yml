@@ -1,0 +1,43 @@
+name: "İçerik ya da bilimsel hata · Content or science error"
+description: "Bir dersteki yanlış, eksik ya da tartışmalı bir iddiayı bildir · Report a wrong, missing or debatable claim in a lesson"
+labels: ["içerik"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Teşekkürler! Mümkünse bir kaynak ekle; düzeltmeyi hızlandırır.
+        Thank you! Please add a source if you can; it speeds up the fix.
+  - type: input
+    id: sayfa
+    attributes:
+      label: "Sayfa · Page"
+      description: "Sitedeki Hata bildir düğmesi bu alanı kendisi doldurur · Filled in automatically by the site's Report an error button"
+      placeholder: "https://firatiko.github.io/gercekligin-gelecegi/..."
+    validations:
+      required: true
+  - type: textarea
+    id: sorun
+    attributes:
+      label: "Ne yanlış ya da eksik? · What is wrong or missing?"
+      description: "İlgili cümleyi alıntıla · Quote the sentence in question"
+    validations:
+      required: true
+  - type: textarea
+    id: kaynak
+    attributes:
+      label: "Kaynak · Source"
+      description: "Makale, standart, ders kitabı (DOI ya da bağlantı) · Paper, standard or textbook (DOI or link)"
+  - type: textarea
+    id: oneri
+    attributes:
+      label: "Önerilen düzeltme · Suggested fix"
+  - type: dropdown
+    id: uzmanlik
+    attributes:
+      label: "Bu konudaki deneyimin · Your background on this topic"
+      options:
+        - "Öğrenci · Student"
+        - "Öğretmen / eğitmen · Teacher / educator"
+        - "Araştırmacı / fizikçi · Researcher / physicist"
+        - "Yazılımcı · Developer"
+        - "Diğer · Other"

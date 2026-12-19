@@ -1,0 +1,46 @@
+---
+layout: ../../../layouts/Lesson.astro
+title: Quantum error correction (QEC) & surface code
+description: Learn how logical qubits are built using the 3-qubit repetition code, the d=3 rotated surface code, and the threshold curve.
+module: Algorithms
+moduleHref: en/algorithms/
+step: Lesson 6 / 6
+prev: { href: en/lab/noise/, title: "Noise & decoherence lab" }
+next: { href: en/hardware/, title: "Hardware: how are qubits really made?" }
+notebook: 12-error-correction.ipynb
+updated: 7 December 2026
+---
+import QECLab from '../../../components/labs/QECLab.astro';
+import Box from '../../../components/Box.astro';
+import Sources from '../../../components/Sources.astro';
+import Quiz from '../../../components/Quiz.astro';
+
+## No cloning, no direct readout — how can errors be fixed?
+
+Classically, error correction is straightforward: copy a bit three times (<span class="ket">0 → 000</span>) and take a majority vote. Quantum mechanics blocks both steps: the **no-cloning theorem** forbids copying an unknown <span class="ket">|ψ⟩</span>, and direct measurement collapses superposition.
+
+Instead, we encode information into an entangled subspace and measure multi-qubit **parities (syndromes)**. Syndromes reveal *where an error happened* without revealing the encoded logical state.
+
+## From repetition code to the rotated surface code
+
+1. **3-qubit repetition code:** Encodes <span class="ket">α|0⟩ + β|1⟩</span> into <span class="ket">α|000⟩ + β|111⟩</span>; measuring <span class="ket">Z₀Z₁</span> and <span class="ket">Z₁Z₂</span> pinpoints any single X (bit-flip) error.
+2. **d = 3 Rotated Surface Code:** Arranges 9 data qubits on a 2D grid to detect both X and Z errors simultaneously. Blue **Z-syndromes** catch X errors; purple **X-syndromes** catch Z errors.
+3. **Error threshold:** Below <span class="ket">p_th ≈ 1%</span>, increasing code distance (<span class="ket">d = 3 → 5 → 7</span>) suppresses logical error exponentially.
+
+<QECLab />
+
+<Box kind="basit">
+  <ul>
+    <li><b>Ideal syndrome readout:</b> On real hardware, syndrome ancillas can also fail; syndromes are measured over d rounds and decoded on a 3D spacetime graph using MWPM.</li>
+    <li><b>Threshold curve:</b> The plot draws a simplified, teaching version of the scaling law in Fowler et al. (2012): <span class="ket">p_L ≈ 0.1 · (p / 1%)^((d+1)/2)</span>. The paper's Eq. (11) reads <span class="ket">p_L ≅ 0.03 · (p / p_th)^((d+1)/2)</span> and finds <span class="ket">p_th ≈ 0.57%</span> for its circuit model; round values (0.1 and 1%) are used here. The real prefactor and threshold depend on the noise model and the decoder.</li>
+  </ul>
+</Box>
+
+<Quiz id="qec" />
+
+<Sources items={[
+  { text: 'A. G. Fowler, M. Mariantoni, J. M. Martinis, A. N. Cleland, "Surface codes: Towards practical large-scale quantum computation", Physical Review A 86, 032324 (2012)', href: 'https://doi.org/10.1103/PhysRevA.86.032324' },
+  { text: 'Google Quantum AI, "Suppressing quantum errors by scaling a surface code logical qubit", Nature 614, 676–681 (2023)', href: 'https://doi.org/10.1038/s41586-022-05434-1' },
+  { text: 'Google Quantum AI, "Quantum error correction below the surface code threshold", Nature 638, 920–926 (2025)', href: 'https://doi.org/10.1038/s41586-024-08449-y' },
+  { text: 'D. Bluvstein et al., "Logical quantum processor based on reconfigurable atom arrays", Nature 626, 58–65 (2024)', href: 'https://doi.org/10.1038/s41586-023-06927-3' },
+]} />

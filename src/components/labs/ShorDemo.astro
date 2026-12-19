@@ -1,0 +1,121 @@
+---
+/** Kripto dersi: Shor algoritmasının periyot bulma adımı (küçük N için kesin dağılım) ve klasik son işlem. */
+import { getLang } from '../../lib/i18n';
+const lang = getLang(Astro.url);
+const T = {
+  tr: { title: 'Shor algoritması: küçük bir sayıyı çarpanlarına ayır', tag: 'Etkileşimli', counting: 'Sayma kübiti', out: 'Kuantum adımın çıktısı: sayma yazmacını ölçünce her y değerinin olasılığı', aria: 'Periyot bulma ölçüm dağılımı', run: 'Kuantum devreyi çalıştır ve ölç', start: "Ölç düğmesine bas. Dağılımın tepeleri Q/r'nin katlarında toplanıyor; r gizli periyot.", hint: "Dağılım, devrenin kesin olasılık formülüyle hesaplanıyor ve bu formül Qiskit'te kurulan aynı devrenin çıktısıyla test ediliyor. Gerçek bir kuantum bilgisayar bu dağılımı göremez; her çalıştırmada sadece tek bir y ölçer." },
+  en: { title: "Shor's algorithm: factor a small number", tag: 'Interactive', counting: 'Counting qubits', out: 'Output of the quantum step: the probability of each value y when the counting register is measured', aria: 'Period-finding measurement distribution', run: 'Run the quantum circuit and measure', start: 'Press measure. The peaks of the distribution sit at multiples of Q/r; r is the hidden period.', hint: 'The distribution is computed from the exact probability formula of the circuit, and that formula is tested against the output of the same circuit built in Qiskit. A real quantum computer cannot see this distribution; each run measures a single y.' },
+}[lang];
+---
+<div class="lab" data-lab="shor">
+  <div class="lab-head"><span class="lab-title">{T.title}</span><span class="lab-tag">{T.tag}</span></div>
+  <div class="controls">
+    <label class="sel">N = <select data-n>
+      <option value="15">15</option><option value="21">21</option><option value="33">33</option><option value="35">35</option>
+    </select></label>
+    <label class="sel">a = <select data-a></select></label>
+    <span class="muted" style="font-size:.88rem">{T.counting}: <b data-t></b> · Q = 2<sup>t</sup> = <b data-q></b></span>
+  </div>
+  <p class="st">{T.out}</p>
+  <canvas data-plot height="180" aria-label={T.aria}></canvas>
+  <div class="controls" style="margin-top:0.6rem">
+    <button class="btn small primary" data-measure>{T.run}</button>
+  </div>
+  <div class="steps" aria-live="polite" data-steps>
+    <p class="muted">{T.start}</p>
+  </div>
+  <p class="hint">{T.hint}</p>
+</div>
+
+<style>
+  .sel { display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--mono); font-size: 0.95rem; }
+  .sel select { background: #10172a; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 0.35rem 0.5rem; font: inherit; }
+  [data-plot] { width: 100%; height: 180px; display: block; background: rgba(0,0,0,0.22); border: 1px solid var(--line); border-radius: 10px; }
+  .st { font-size: 0.85rem; color: var(--muted); margin: 0.3rem 0; }
+  .steps { margin-top: 0.8rem; background: rgba(0,0,0,0.25); border: 1px solid var(--line); border-radius: 10px; padding: 0.8rem 1rem; font-size: 0.93rem; }
+  .steps :global(ol) { margin: 0; padding-left: 1.2rem; }
+  .steps :global(code) { font-size: 0.88em; }
+</style>
+
+<script>
+  import { gcd, order, periodFindingDistribution, postProcess, countingQubits } from '../../lib/shor';
+  const EN = document.documentElement.lang === 'en';
+  const L = EN ? {
+    start: (a: number, r: number) => `Press measure. For a = ${a} we will find the hidden period r from these measurements. (Classically r = ${r}; the quantum step has to find it without knowing it.)`,
+    measured: 'Measured value', prob: 'probability',
+    cf: (y: number, Q: number) => `Expand y/Q = ${y}/${Q} as a continued fraction. Convergents:`,
+    best: (N: number, s: number | null) => s ? `The best approximation with a denominator smaller than ${N} has denominator d = ${s}, which divides r.` : 'The best approximation is 0, so this measurement carries no information about r.',
+    mult: (s: number | null, k: number, r: number | null) => s ? `Try d and its small multiples (up to ${k}·d) for a<sup>r</sup> ≡ 1 (mod N): ${r ? `<code>r = ${r}</code>` : 'none works'}` : '',
+    gcd: 'Compute gcd(a<sup>r/2</sup> ± 1, N):',
+    codes: { zero: 'y = 0 carries no information; run the circuit again.', noperiod: 'No period from this measurement; run the circuit again.', odd: (r: number) => `The period r = ${r} is odd; choose another a.`, minus1: 'a^(r/2) ≡ −1 (mod N); choose another a.', nofactor: 'No factor found; choose another a.' },
+  } : {
+    start: (a: number, r: number) => `Ölç düğmesine bas. a = ${a} için gizli periyot r'yi bu ölçümlerden bulacağız. (Klasik olarak r = ${r}; kuantum adım bunu bilmeden bulmalı.)`,
+    measured: 'Ölçülen değer', prob: 'olasılığı',
+    cf: (y: number, Q: number) => `y/Q = ${y}/${Q} kesrine sürekli kesir açılımı uygulanır. Yakınsaklar:`,
+    best: (N: number, s: number | null) => s ? `Paydası ${N}${N === 21 ? "'den" : "'ten"} küçük en iyi yaklaşımın paydası d = ${s}; d, r'nin bir bölenidir.` : 'En iyi yaklaşım 0; bu ölçüm r hakkında bilgi taşımıyor.',
+    mult: (s: number | null, k: number, r: number | null) => s ? `d ve küçük katları (${k}·d'ye kadar) a<sup>r</sup> ≡ 1 (mod N) koşulu için denenir: ${r ? `<code>r = ${r}</code>` : 'hiçbiri sağlamıyor'}` : '',
+    gcd: 'ebob(a<sup>r/2</sup> ± 1, N) hesaplanır:',
+    codes: { zero: 'y = 0 bilgi taşımaz; devreyi tekrar çalıştır.', noperiod: 'Bu ölçümden periyot çıkmadı; devreyi tekrar çalıştır.', odd: (r: number) => `Periyot r = ${r} tek sayı; başka bir a seç.`, minus1: 'a^(r/2) ≡ −1 (mod N); başka bir a seç.', nofactor: 'Çarpan bulunamadı; başka bir a seç.' },
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-lab="shor"]')) {
+    const nSel = root.querySelector<HTMLSelectElement>('[data-n]')!, aSel = root.querySelector<HTMLSelectElement>('[data-a]')!;
+    const canvas = root.querySelector<HTMLCanvasElement>('[data-plot]')!;
+    let P = new Float64Array(0), N = 15, a = 7, t = 8, lastY: number | null = null;
+
+    const fillA = () => {
+      N = +nSel.value; aSel.innerHTML = '';
+      for (let x = 2; x < N; x++) if (gcd(x, N) === 1) aSel.insertAdjacentHTML('beforeend', `<option value="${x}">${x}</option>`);
+      aSel.value = N === 15 ? '7' : aSel.options[0].value;
+    };
+    const compute = () => {
+      N = +nSel.value; a = +aSel.value; t = countingQubits(N);
+      P = periodFindingDistribution(N, a, t); lastY = null;
+      root.querySelector('[data-t]')!.textContent = String(t);
+      root.querySelector('[data-q]')!.textContent = String(1 << t);
+      root.querySelector('[data-steps]')!.innerHTML = `<p class="muted">${L.start(a, order(a, N))}</p>`;
+      draw();
+    };
+    const draw = () => {
+      const dpr = Math.min(devicePixelRatio || 1, 2), w = canvas.clientWidth, h = canvas.clientHeight;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      const ctx = canvas.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+      const Q = P.length; let mx = 0; for (const p of P) mx = Math.max(mx, p);
+      const pad = 22, bw = (w - 2 * pad) / Q;
+      ctx.strokeStyle = 'rgba(150,170,255,.35)'; ctx.beginPath(); ctx.moveTo(pad, h - pad); ctx.lineTo(w - pad, h - pad); ctx.stroke();
+      for (let y = 0; y < Q; y++) {
+        const hh = (P[y] / mx) * (h - 2 * pad);
+        ctx.fillStyle = y === lastY ? '#35e8ff' : '#9b7bff';
+        ctx.fillRect(pad + y * bw, h - pad - hh, Math.max(bw - (bw > 3 ? 1 : 0), 1), hh);
+      }
+      if (lastY !== null) {
+        const x = pad + (lastY + 0.5) * bw; ctx.strokeStyle = '#35e8ff'; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(x, 8); ctx.lineTo(x, h - pad); ctx.stroke(); ctx.setLineDash([]);
+      }
+      ctx.fillStyle = '#9aa5c7'; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'left';
+      ctx.fillText('y = 0', pad, h - 6); ctx.textAlign = 'right'; ctx.fillText(`y = ${Q - 1}`, w - pad, h - 6);
+    };
+    const measure = () => {
+      let r = Math.random(), y = 0, acc = 0;
+      for (; y < P.length; y++) { acc += P[y]; if (r < acc) break; }
+      y = Math.min(y, P.length - 1); lastY = y; draw();
+      const o = postProcess(N, a, y, t);
+      const cv = o.convergents.map(([p, q]) => `${p}/${q}`).join(', ');
+      const c = L.codes as any, note = o.code === 'odd' ? c.odd(o.r) : c[o.code];
+      const ok = o.factors ? `<b style="color:var(--ok)">${N} = ${o.factors[0]} × ${o.factors[1]}</b>` : `<b style="color:var(--warn)">${note}</b>`;
+      const steps = [
+        `${L.measured}: <code>y = ${y}</code> (${L.prob} ${EN ? (P[y] * 100).toFixed(2) + '%' : '%' + (P[y] * 100).toFixed(2)})`,
+        ...(y === 0 ? [] : [`${L.cf(y, o.Q)} <code>${cv}</code>`, L.best(N, o.s)]),
+        ...(o.s ? [L.mult(o.s, Math.ceil(Math.log2(N)), o.r)] : []),
+        ...(o.r && o.r % 2 === 0 ? [`${L.gcd} a<sup>r/2</sup> = ${a}<sup>${o.r / 2}</sup> mod ${N}`] : []),
+        ok,
+      ];
+      root.querySelector('[data-steps]')!.innerHTML = `<ol>${steps.map((x) => `<li>${x}</li>`).join('')}</ol>`;
+    };
+    nSel.addEventListener('change', () => { fillA(); compute(); });
+    aSel.addEventListener('change', compute);
+    root.querySelector('[data-measure]')!.addEventListener('click', measure);
+    new ResizeObserver(() => draw()).observe(canvas);
+    fillA(); compute();
+  }
+</script>

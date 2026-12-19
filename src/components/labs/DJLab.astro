@@ -1,0 +1,106 @@
+---
+/** Deutsch–Jozsa: 3 giriş kübiti + 1 yardımcı kübit, adım adım. */
+import { DJ } from '../../lib/labtext';
+import { getLang } from '../../lib/i18n';
+const t = DJ[getLang(Astro.url)];
+---
+<div class="lab" data-lab="dj">
+  <div class="lab-head"><span class="lab-title">{t.title}</span><span class="lab-tag">{t.tag}</span></div>
+  <div class="controls">
+    <label class="sel">{t.oracle}: <select data-oracle>{t.oracles.map((o, i) => <option value={i}>{o}</option>)}</select></label>
+    <button class="btn small" data-reroll hidden>{t.reroll}</button>
+  </div>
+  <div class="truth">
+    <span class="muted">{t.truth}</span>
+    <button class="btn small" data-toggle aria-pressed="false">{t.show}</button>
+    <div class="cells" data-cells hidden></div>
+  </div>
+  <ol class="chips" data-chips>{t.steps.map((s, i) => <li data-i={i}>{s}</li>)}</ol>
+  <div class="controls">
+    <button class="btn small" data-back>{t.back}</button>
+    <button class="btn small primary" data-fwd>{t.fwd}</button>
+    <button class="btn small" data-all>{t.all}</button>
+    <button class="btn small" data-reset>{t.reset}</button>
+  </div>
+  <p class="st">{t.regLabel} · |q₂q₁q₀⟩</p>
+  <canvas class="plot" data-plot aria-label={t.regLabel}></canvas>
+  <div class="readout" aria-live="polite">
+    <div>{t.anc}: <b data-anc></b></div>
+    <div>{t.p000} <b data-p></b> · <span data-verdict></span></div>
+  </div>
+  <p class="hint">{t.hint}</p>
+</div>
+
+<style>
+  .sel { display: inline-flex; align-items: center; gap: .4rem; font-size: .93rem; }
+  .sel select { background: #10172a; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: .35rem .5rem; font: inherit; }
+  .truth { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; font-size: .88rem; margin: .2rem 0 .6rem; }
+  .cells { display: flex; gap: 4px; flex-wrap: wrap; }
+  .cells :global(span) { font-family: var(--mono); font-size: .8rem; padding: .2rem .45rem; border-radius: 6px; background: rgba(255,255,255,.05); border: 1px solid var(--line); }
+  .cells :global(span.one) { background: rgba(255,138,61,.18); border-color: rgba(255,138,61,.5); }
+  .chips { list-style: none; display: flex; gap: .4rem; flex-wrap: wrap; padding: 0; margin: .4rem 0; }
+  .chips li { font-size: .8rem; padding: .3rem .6rem; border-radius: 8px; border: 1px solid var(--line); opacity: .5; }
+  .chips li.done { opacity: .85; }
+  .chips li.act { opacity: 1; background: rgba(155,123,255,.22); border-color: rgba(155,123,255,.8); }
+  .st { font-size: .85rem; color: var(--muted); margin: .6rem 0 .3rem; }
+  .plot { width: 100%; height: 200px; display: block; background: rgba(0,0,0,.22); border: 1px solid var(--line); border-radius: 10px; margin-bottom: .7rem; }
+</style>
+
+<script>
+  import { QState, applyStep, type Step } from '../../lib/quantum';
+  import { deutschJozsaSteps, isConstant } from '../../lib/algorithms';
+  import { drawBars } from '../../lib/charts';
+  import { DJ } from '../../lib/labtext';
+
+  const t = DJ[document.documentElement.lang === 'en' ? 'en' : 'tr'];
+  const randomBalanced = () => { const a = [0, 0, 0, 0, 1, 1, 1, 1]; for (let i = 7; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const TABLES = [() => Array(8).fill(0), () => Array(8).fill(1), () => [0, 1, 0, 1, 0, 1, 0, 1], () => [0, 1, 1, 0, 1, 0, 0, 1], randomBalanced];
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-lab="dj"]')) {
+    const sel = root.querySelector<HTMLSelectElement>('[data-oracle]')!, canvas = root.querySelector<HTMLCanvasElement>('[data-plot]')!;
+    let table = TABLES[0](), step = 0, showTable = false;
+    const states = () => {
+      const steps: Step[] = deutschJozsaSteps(3, table), out = [new QState(4)];
+      for (const s of steps) out.push(applyStep(out[out.length - 1].clone(), s));
+      return out;
+    };
+    const factor = (st: QState) => {
+      // Ürün durumu: |giriş⟩ ⊗ |yardımcı⟩. Yardımcı kübit q3 (bit 8).
+      let best = -1, ref: [number, number, number, number] = [1, 0, 0, 0];
+      for (let x = 0; x < 8; x++) { const a = st.amp(x), b = st.amp(x + 8), n = a[0] ** 2 + a[1] ** 2 + b[0] ** 2 + b[1] ** 2; if (n > best + 1e-12) { best = n; ref = [a[0], a[1], b[0], b[1]]; } }
+      const nr = Math.hypot(...ref); let [ar, ai, br, bi] = ref.map((v) => v / nr);
+      const lead = Math.hypot(ar, ai) > 1e-9 ? [ar, ai] : [br, bi], ph = Math.atan2(lead[1], lead[0]), c = Math.cos(-ph), s = Math.sin(-ph);
+      [ar, ai] = [ar * c - ai * s, ar * s + ai * c]; [br, bi] = [br * c - bi * s, br * s + bi * c];
+      const amps: [number, number][] = [];
+      for (let x = 0; x < 8; x++) {
+        const a = st.amp(x), b = st.amp(x + 8);
+        amps.push([ar * a[0] + ai * a[1] + br * b[0] + bi * b[1], ar * a[1] - ai * a[0] + br * b[1] - bi * b[0]]);
+      }
+      const anc = Math.abs(br) < 1e-6 ? '|0⟩' : Math.abs(ar) < 1e-6 ? '|1⟩' : br < 0 ? '|−⟩ = (|0⟩ − |1⟩)/√2' : '|+⟩ = (|0⟩ + |1⟩)/√2';
+      return { amps, anc };
+    };
+    const render = () => {
+      const st = states()[step], { amps, anc } = factor(st);
+      drawBars(canvas, amps, { signed: true, max: 1, labels: Array.from({ length: 8 }, (_, i) => i.toString(2).padStart(3, '0')),
+        valueText: (i) => (Math.abs(amps[i][0]) > 1e-6 ? (amps[i][0] > 0 ? '+' : '−') + Math.abs(amps[i][0]).toFixed(3) : '') });
+      root.querySelector('[data-anc]')!.textContent = anc;
+      const p = amps[0][0] ** 2 + amps[0][1] ** 2;
+      root.querySelector('[data-p]')!.textContent = (p * 100).toFixed(1) + '%';
+      root.querySelector('[data-verdict]')!.textContent = step < 4 ? t.pending : p > 0.999 ? t.constant : t.balanced;
+      root.querySelectorAll('[data-chips] li').forEach((li, i) => { li.classList.toggle('act', i === step); li.classList.toggle('done', i < step); });
+      const cells = root.querySelector<HTMLElement>('[data-cells]')!;
+      cells.hidden = !showTable;
+      cells.innerHTML = table.map((f, x) => `<span class="${f ? 'one' : ''}">f(${x.toString(2).padStart(3, '0')}) = ${f}</span>`).join('');
+      (root.querySelector('[data-reroll]') as HTMLElement).hidden = +sel.value !== 4;
+    };
+    sel.addEventListener('change', () => { table = TABLES[+sel.value](); step = 0; render(); });
+    root.querySelector('[data-reroll]')!.addEventListener('click', () => { table = randomBalanced(); step = 0; render(); });
+    root.querySelector('[data-toggle]')!.addEventListener('click', (e) => { showTable = !showTable; const b = e.currentTarget as HTMLElement; b.setAttribute('aria-pressed', String(showTable)); b.textContent = showTable ? t.hide : t.show; render(); });
+    root.querySelector('[data-back]')!.addEventListener('click', () => { step = Math.max(0, step - 1); render(); });
+    root.querySelector('[data-fwd]')!.addEventListener('click', () => { step = Math.min(4, step + 1); render(); });
+    root.querySelector('[data-all]')!.addEventListener('click', () => { step = 4; render(); });
+    root.querySelector('[data-reset]')!.addEventListener('click', () => { step = 0; render(); });
+    new ResizeObserver(() => render()).observe(canvas);
+    render();
+  }
+</script>

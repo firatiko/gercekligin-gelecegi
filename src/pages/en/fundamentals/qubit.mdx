@@ -1,0 +1,99 @@
+---
+layout: ../../../layouts/Lesson.astro
+title: The qubit and the Bloch sphere
+description: A qubit is a vector made of two complex numbers. The Bloch sphere lets us see this vector as an arrow on a sphere.
+module: Fundamentals
+moduleHref: en/fundamentals/
+step: Lesson 1 / 4
+next: { href: en/fundamentals/measurement/, title: Superposition and measurement }
+notebook: 01-qubit.ipynb
+updated: 1 December 2026
+---
+import BlochExplorer from '../../../components/labs/BlochExplorer.astro';
+import Box from '../../../components/Box.astro';
+import Sources from '../../../components/Sources.astro';
+import Quiz from '../../../components/Quiz.astro';
+
+## From bit to qubit
+
+A classical bit takes one of two values: 0 or 1. A **qubit** (quantum bit) can be in a **superposition** of two basis states, <span class="ket">|0⟩</span> and <span class="ket">|1⟩</span>:
+
+<div class="math">|ψ⟩ = α|0⟩ + β|1⟩</div>
+
+Here α and β are **complex numbers** called **amplitudes**. Mathematically a qubit is a vector with two components:
+
+<div class="math">|0⟩ = [1, 0] · |1⟩ = [0, 1] · |ψ⟩ = [α, β]</div>
+
+The amplitudes cannot be chosen freely. Because the measurement probabilities must add up to 1, the following condition always holds (we will see why in the next lesson):
+
+<div class="math">|α|² + |β|² = 1</div>
+
+## Two numbers, really two angles
+
+At first sight α and β contain four real numbers (the real and imaginary part of each). But two of them drop out:
+
+- The normalisation condition removes one degree of freedom.
+- Multiplying the whole state by a number like <span class="ket">e<sup>iγ</sup></span> (a **global phase**) changes no measurable result, so it is physically the same state.
+
+Two real parameters remain. We can write them as two angles:
+
+<div class="math">|ψ⟩ = cos(θ/2)|0⟩ + e<sup>iφ</sup> sin(θ/2)|1⟩ &nbsp;&nbsp; (0 ≤ θ ≤ π, 0 ≤ φ &lt; 2π)</div>
+
+θ and φ behave like the latitude and longitude of a point on a sphere. This sphere is called the **Bloch sphere**:
+
+- The **north pole** is <span class="ket">|0⟩</span>, the **south pole** is <span class="ket">|1⟩</span>.
+- Every point on the **equator** is an equal superposition: a measurement gives 0 half of the time and 1 half of the time. These states differ only in their **relative phase** φ. For example <span class="ket">|+⟩ = (|0⟩ + |1⟩)/√2</span> and <span class="ket">|+i⟩ = (|0⟩ + i|1⟩)/√2</span>.
+
+<BlochExplorer />
+
+First move the θ slider: as the arrow goes down from north to south, P(1) grows. Then leave θ at 90° and change φ: the arrow turns along the equator, but the measurement probabilities do not change at all. The phase is information that a measurement alone does not show, yet it can completely change the result of the gates that follow. This idea will be central in lesson 3 (interference).
+
+## Gates are rotations on the sphere
+
+Every operation (gate) applied to a qubit is a **unitary 2×2 matrix**. Unitary matrices preserve the length of the vector, so they only **rotate** the arrow on the Bloch sphere. The most common ones:
+
+| Gate | Matrix | Effect on the Bloch sphere |
+|---|---|---|
+| X | <span class="ket">[[0, 1], [1, 0]]</span> | 180° about the x axis: <span class="ket">&#124;0⟩ ↔ &#124;1⟩</span> (classical NOT) |
+| Z | <span class="ket">[[1, 0], [0, −1]]</span> | 180° about the z axis: flips the sign of <span class="ket">&#124;1⟩</span> |
+| H | <span class="ket">(1/√2)·[[1, 1], [1, −1]]</span> | 180° about the (x+z)/√2 axis: <span class="ket">&#124;0⟩ → &#124;+⟩</span> |
+| S | <span class="ket">[[1, 0], [0, i]]</span> | 90° about the z axis |
+| T | <span class="ket">[[1, 0], [0, e<sup>iπ/4</sup>]]</span> | 45° about the z axis |
+
+Press **H** in the lab: the arrow turns from the north pole to the equator (<span class="ket">|+⟩</span>). Press it once more: it returns to the north. Two H gates cancelling each other is the first example of interference.
+
+<Box kind="dikkat">
+  <p>"A qubit is 0 and 1 at the same time" is a common phrase, but it is misleading. A qubit in superposition is in a completely definite state, a single point on the Bloch sphere. What is uncertain is the measurement result. Also, two arrows that look perpendicular on the sphere are not two perpendicular (orthogonal) states: orthogonal states sit at opposite poles of the sphere (like <span class="ket">|0⟩</span> and <span class="ket">|1⟩</span>). This is the reason for θ/2 in the formula.</p>
+</Box>
+
+## Try it with Qiskit
+
+If you want to do the same with Qiskit, IBM's open-source quantum library:
+
+```python
+# pip install qiskit
+from qiskit import QuantumCircuit
+from qiskit.quantum_info import Statevector
+
+qc = QuantumCircuit(1)
+qc.h(0)                      # |0⟩ → |+⟩
+psi = Statevector(qc)
+print(psi)                   # [0.707+0j, 0.707+0j]
+print(psi.probabilities())   # [0.5, 0.5]
+```
+
+<Box kind="basit">
+  <ul>
+    <li>The Bloch sphere shows only the <b>pure state of a single qubit</b>. We cannot fully draw the state of a multi-qubit system with spheres. In lesson 4 we will see the arrow of an entangled qubit shrink.</li>
+    <li>On real hardware gates are neither infinitely fast nor perfect. The rotation animation in the lab shows the mathematical effect of the gate; it does not model the dynamics of a real laser or microwave pulse.</li>
+  </ul>
+</Box>
+
+<Quiz id="kubit" />
+
+<Sources items={[
+  { text: 'M. A. Nielsen, I. L. Chuang, Quantum Computation and Quantum Information, 10th anniversary edition, Cambridge University Press (2010)', href: 'https://doi.org/10.1017/CBO9780511976667', note: 'Sections 1.2 (qubits) and 4.2 (single-qubit operations and the Bloch sphere)' },
+  { text: 'N. D. Mermin, Quantum Computer Science: An Introduction, Cambridge University Press (2007)', note: 'Chapter 1, an introduction from a computer scientist\'s point of view' },
+  { text: 'J. Preskill, Ph219/CS219 Quantum Computation lecture notes, Caltech', href: 'http://theory.caltech.edu/~preskill/ph229/', note: 'Chapter 2' },
+  { text: 'Qiskit open-source repository', href: 'https://github.com/Qiskit/qiskit', note: 'The quantum engine of this site is tested against Qiskit 2.6' },
+]} />

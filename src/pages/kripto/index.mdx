@@ -1,0 +1,152 @@
+---
+layout: ../../layouts/Lesson.astro
+title: Kuantum bilgisayar Bitcoin'i kırabilir mi?
+description: "Kısa cevap: bugün hayır. Yeterince büyük, hata düzeltmeli bir kuantum bilgisayar ise kripto paraların imza anahtarlarını kırabilir. Ne kadar büyük olması gerektiğini, hangi coinlerin açıkta olduğunu ve çözümün ne olduğunu kaynaklarıyla inceliyoruz."
+module: Kuantum ve Kripto
+moduleHref: kripto/
+step: Giriş dersi
+prev: { href: donanim/lazer-kontrol/, title: "Lazer ve kontrol teknikleri" }
+next: { href: kripto/qkd/, title: "Kuantum anahtar dağıtımı (BB84 QKD)" }
+notebook: 10-quantum-crypto.ipynb
+updated: 30 Kasım 2026
+---
+import ShorDemo from '../../components/labs/ShorDemo.astro';
+import MoscaCalc from '../../components/labs/MoscaCalc.astro';
+import Box from '../../components/Box.astro';
+import Sources from '../../components/Sources.astro';
+import Quiz from '../../components/Quiz.astro';
+
+<Box kind="not" title="Özet">
+  <ul>
+    <li><b>Bugün</b> var olan kuantum bilgisayarlar Bitcoin'in ya da Ethereum'un kriptografisini kıramaz. Gerekli olan, bugünkü deneylerden çok daha büyük ve hata düzeltmeli bir makine.</li>
+    <li>Risk altındaki parça <b>imzalardır</b> (eliptik eğri kriptografisi). Shor algoritması, açık anahtardan özel anahtarı hesaplayabilir.</li>
+    <li><b>Madencilik ve hash fonksiyonları</b> çok daha az etkilenir. Grover algoritması bunlara sadece karekök ölçüsünde bir hızlanma sağlar.</li>
+    <li>Çözüm bellidir ama zordur: <b>kuantum sonrası kriptografiye</b> geçiş. ABD standart kurumu NIST ilk standartları 2024'te yayımladı.</li>
+  </ul>
+</Box>
+
+## Bir imza neden güvenli?
+
+Kripto paralarda her cüzdanın bir **özel anahtarı** (gizli) ve ondan türetilen bir **açık anahtarı** vardır. Bitcoin ve Ethereum, secp256k1 adlı bir eliptik eğri kullanır. Özel anahtardan açık anahtarı hesaplamak kolaydır. Tersi, yani açık anahtardan özel anahtarı bulmak, **eliptik eğri ayrık logaritma problemi** olarak bilinir ve klasik bilgisayarlarla pratikte imkânsızdır. Para harcamak için özel anahtarla bir imza üretirsin, ağ da bu imzayı açık anahtarınla doğrular.
+
+1994'te Peter Shor, bir kuantum bilgisayarın hem büyük sayıları çarpanlarına ayırmayı (RSA'nın dayandığı problem) hem de ayrık logaritmayı **polinom zamanda** çözebileceğini gösterdi. Yani yeterince büyük bir kuantum bilgisayar, açık anahtarı bilinen bir cüzdanın özel anahtarını hesaplayabilir.
+
+## Shor algoritmasını küçük bir sayıyla çalıştır
+
+Shor algoritmasının kuantum kısmı tek bir şey yapar: bir fonksiyonun **periyodunu** bulur. Bir sayıyı çarpanlarına ayırmak için <span class="ket">f(x) = a<sup>x</sup> mod N</span> fonksiyonunun periyodu r bulunur. r çift ise <span class="ket">ebob(a<sup>r/2</sup> ± 1, N)</span> çoğunlukla N'nin bir çarpanını verir. Periyot bulma adımı, bir önceki modülde gördüğümüz **girişimin** bir uygulamasıdır: kuantum Fourier dönüşümü, periyodun katlarına karşılık gelen sonuçları güçlendirir, diğerlerini söndürür.
+
+<ShorDemo />
+
+Grafikteki tepelere dikkat et: N = 15, a = 7 için periyot r = 4'tür ve tepeler y = 0, 64, 128, 192'de, yani Q/r'nin katlarında toplanıyor. Birkaç kez ölç: y = 0 hiçbir bilgi taşımaz ve devreyi tekrar çalıştırmak gerekir. y = 128 gibi bir sonuçta ise sürekli kesir r'nin sadece bir bölenini (2) verir; demo bu durumda bölenin katlarını da deneyerek r = 4'ü buluyor. Gerçek algoritma da böyle çalışır: kuantum adımı birkaç kez tekrarlanır ve sonuçlar klasik bir bilgisayarda işlenir.
+
+Eliptik eğri anahtarlarını kırmak için kullanılan versiyon aynı fikre dayanır, ama periyodu bir eliptik eğri grubunda arar.
+
+## Ne kadar büyük bir kuantum bilgisayar gerekiyor?
+
+Buradaki kilit kavram **mantıksal kübit**. Bugünkü fiziksel kübitler gürültülüdür. Uzun bir hesap için çok sayıda fiziksel kübit hata düzeltme koduyla birleştirilir ve tek, güvenilir bir mantıksal kübit oluşturulur.
+
+| Hedef | Tahmin | Kaynak |
+|---|---|---|
+| 256 bit eliptik eğri (secp256k1) | 1 200'den az mantıksal kübit ve 90 milyondan az Toffoli kapısı (ya da 1 450 mantıksal kübit ve 70 milyon Toffoli). Fiziksel hata oranı 10⁻³ olan düzlemsel bir süperiletken mimaride yarım milyondan az fiziksel kübitle dakikalar mertebesinde. | Babbush ve ark., 2026 |
+| 256 bit eliptik eğri | Yaklaşık 50 milyon Toffoli kapısı (fotonik "aktif hacim" mimarisi) | Litinski, 2023 |
+| 256 bit eliptik eğri | 2 330 mantıksal kübit | Roetteler ve ark., 2017 |
+| 2048 bit RSA | Bir milyondan az gürültülü fiziksel kübitle bir haftadan kısa sürede | Gidney, 2025 |
+
+Bu tahminler yıllar içinde sürekli düştü. Örneğin 2048 bit RSA için 2019'daki tahmin 20 milyon fiziksel kübitti; 2025'te bir milyonun altına indi.
+
+Peki bugünkü cihazlar nerede? Fiziksel kübit sayısında binlere ulaşan deneyler var. Örneğin 2025'te 3 000'den fazla atomluk bir dizi saatlerce dolu tutuldu. Ama hata düzeltmeli **mantıksal** kübitlerle yapılan hesaplar hâlâ çok daha küçük ölçekte. Örneğin 2024'te yayımlanan bir deneyde, en fazla 280 fiziksel kübit kullanılarak 48'e kadar mantıksal kübit içeren devreler çalıştırıldı.
+
+<Box kind="guven">
+  <p>Kaynak tahminleri belirli varsayımlara (hata oranı, kübit bağlantısı, döngü süresi) dayanır ve yeni fikirlerle hızla değişebilir. Kriptografik olarak önemli bir kuantum bilgisayarın ne zaman yapılacağı hakkında güvenilir bir tarih yok; biz de bir tarih tahmini vermiyoruz. Bu tablo, belirtilen tarihlerdeki yayınları özetliyor.</p>
+</Box>
+
+## Hangi coinler açıkta?
+
+Kritik soru şu: **Açık anahtar blokzincirde görünüyor mu?** Kuantum saldırgan önce açık anahtarı görmek zorunda.
+
+- **Eski P2PK çıktıları:** Bitcoin'in ilk yıllarında coinler doğrudan açık anahtara kilitlenirdi. Satoshi dönemi coinlerinin büyük kısmı böyle.
+- **Tekrar kullanılan adresler:** Bir adresten bir kez harcama yapıldığında açık anahtar zincire yazılır. Adreste kalan bakiye artık açıktadır.
+- **Taproot (P2TR):** Taproot çıktıları, anahtar yoluyla harcamaya izin veren (dönüştürülmüş) açık anahtarı doğrudan içerir.
+- **Harcama anı:** Hiç kullanılmamış bir adresten harcama yaparken bile açık anahtar işlem yayınlandığında görünür olur. Saldırganın, işlem bloğa girmeden önce anahtarı hesaplaması gerekir. 2026 tarihli Google çalışması, varsaydığı mimaride devrelerin dakikalar içinde çalışabileceğini öne sürdüğü için bu senaryoyu da tartışıyor.
+
+Analiz şirketi Glassnode'un 2026 ölçümüne göre yaklaşık **1,92 milyon BTC** (arzın %9,6'sı) çıktı türü nedeniyle yapısal olarak, yaklaşık **4,12 milyon BTC** (%20,6) ise adres tekrarı gibi kullanım alışkanlıkları nedeniyle açık durumda.
+
+## Madencilik neden daha az etkileniyor?
+
+Bitcoin madenciliği SHA-256 hash fonksiyonuna dayanır. Hash fonksiyonlarına karşı bilinen en iyi kuantum yöntemi **Grover algoritmasıdır** ve sadece karekök ölçüsünde hızlanma sağlar. Bir 2018 analizine göre özel madencilik çipleri (ASIC) o kadar hızlıdır ki, yakın vadede kuantum bilgisayarların madencilikte büyük bir üstünlük kurması beklenmiyor. Aynı çalışma, imza şemasının çok daha büyük risk altında olduğu sonucuna varıyor.
+
+## Çözüm: kuantum sonrası kriptografi
+
+**Kuantum sonrası kriptografi** (PQC), kuantum bilgisayarlara karşı da güvenli olduğu düşünülen ve klasik bilgisayarlarda çalışan yeni algoritmalardır. NIST, 13 Ağustos 2024'te ilk üç standardı yayımladı:
+
+| Standart | Algoritma | Ne için? |
+|---|---|---|
+| FIPS 203 | ML-KEM (eski adıyla CRYSTALS-Kyber) | Anahtar değişimi / şifreleme |
+| FIPS 204 | ML-DSA (eski adıyla CRYSTALS-Dilithium) | Dijital imza |
+| FIPS 205 | SLH-DSA (eski adıyla SPHINCS+) | Hash tabanlı dijital imza |
+
+Blokzincirler için zorluk sadece teknik değil:
+
+- **Göç:** Kullanıcıların coinlerini yeni, kuantuma dayanıklı adres türlerine taşıması gerekiyor. Bitcoin için önerilen BIP-360 taslağı, Taproot'un açık anahtar yolunu kaldıran yeni bir çıktı türü (P2MR) öneriyor. Tek başına tam kuantum koruması sağlamıyor, ama uzun süreli anahtar ifşasını azaltıyor.
+- **Sahipsiz coinler:** Özel anahtarı kaybolmuş coinler taşınamaz. Bu coinlerin geleceği (dondurulması mı, ileride ele geçirilmeye açık bırakılması mı) teknik olduğu kadar politik bir tartışma.
+- **Boyut:** PQC imzaları bugünkü eliptik eğri imzalarından çok daha büyük. Bu durum blok alanı ve ücretler için yeni bir maliyet yaratıyor.
+
+<h2 id="kurumsal-pqc">Bitcoin'in ötesi: kurumlar, "şimdi topla, sonra çöz" ve Mosca eşitsizliği</h2>
+
+Bankalar, telekom operatörleri, sağlık sistemleri ve kamu kurumları için sorun kripto paralardan daha erken başlıyor. Nedeni **"şimdi topla, sonra çöz"** (harvest now, decrypt later) saldırısı: bir saldırgan bugün TLS/HTTPS ya da VPN üzerinden geçen şifreli trafiği kaydedip saklayabilir ve yıllar sonra yeterince güçlü bir kuantum bilgisayar ortaya çıktığında çözebilir. Yani uzun süre gizli kalması gereken veri, kuantum bilgisayar henüz yokken bile risk altında.
+
+Kriptograf Michele Mosca bu durumu üç sayıyla özetler: verinin gizli kalması gereken süre (**x**), kurumun sistemlerini kuantum sonrası kriptografiye geçirmesi için gereken süre (**y**) ve kriptografik açıdan tehlikeli bir kuantum bilgisayarın ortaya çıkmasına kalan süre (**z**). **x + y > z** ise sorun bugünden başlamıştır: göç bitmeden şifrelenen veriler, gizli kalmaları gereken süre dolmadan çözülebilir hâle gelir.
+
+<MoscaCalc />
+
+z'yi kimse bilmiyor; bu yüzden hesaplayıcı bir tahmin değil, bir düşünme aracı. Yukarıdaki kaynak tahmini tablosu, bu belirsizliğin nedenini gösteriyor.
+
+### PQC ile QKD karıştırılmamalı
+
+Kurumsal tartışmalarda, klasik bilgisayarlarda çalışan **kuantum sonrası kriptografi** (PQC) ile özel optik donanım gerektiren **kuantum anahtar dağıtımı** (QKD) sık sık karıştırılır. İkisi çok farklı şeyler:
+
+<div class="table-wrap">
+
+| | PQC (NIST FIPS 203/204/205) | QKD (ör. BB84 protokolü) |
+|---|---|---|
+| **Neye dayanır?** | Klasik bilgisayarlarda çalışan matematiksel problemler (kafesler, hash fonksiyonları) | Fiber ya da uydu üzerinden tek foton düzeyinde kuantum durumlarının iletilmesi |
+| **Altyapı** | Mevcut internet ve sunucularda yazılım ve protokol güncellemesi (ör. TLS 1.3'te hibrit anahtar değişimi) | Özel kuantum optik donanım, ayrılmış fiber hat ya da uydu bağlantısı |
+| **Kimlik doğrulama** | Hem anahtar değişimi (ML-KEM) hem dijital imza (ML-DSA, SLH-DSA) sağlar | Tek başına kimlik doğrulamaz; tarafların önceden paylaştığı bir anahtar ya da klasik/PQC imza gerekir |
+| **Güvenlik kurumlarının görüşü** | Göçte öncelik verilmesi gereken yol | Önemli işlevsel sınırlamaları olan, yalnızca niş kullanımlara uygun bir teknoloji |
+
+</div>
+
+Son satır, Fransa (ANSSI), Almanya (BSI), Hollanda (NLNCSA) ve İsveç ulusal güvenlik kurumlarının Ocak 2024'te yayımladığı ortak görüş belgesini özetliyor.
+
+QKD'nin nasıl çalıştığını ve bir dinleyicinin neden iz bıraktığını [BB84 simülatöründe](qkd/) deneyebilirsin.
+
+<Box kind="dikkat">
+  <p>"Kuantum dirençli" ya da "kuantum blokzincir" diye pazarlanan her projeye dikkat et. Gerçek kuantum direnci, standartlaşmış ve bağımsız olarak incelenmiş kuantum sonrası algoritmalar kullanmak demektir. Bir projenin adında "kuantum" geçmesi, onu kuantum saldırılarına karşı güvenli yapmaz.</p>
+</Box>
+
+<Box kind="basit">
+  <ul>
+    <li>Shor demosu, periyot bulma devresinin ölçüm olasılıklarını kesin bir formülle hesaplıyor ve rastgele bir sonuç seçiyor. Bu formül, Qiskit'te kurulan aynı devrenin çıktısıyla test edildi. Gerçek bir kuantum bilgisayar ise gürültülüdür ve dağılımı göremez; her çalıştırmada tek bir sonuç ölçer.</li>
+    <li>Gerçek kriptografik saldırılar için kullanılan devreler, buradaki gösterimden çok daha karmaşıktır (modüler aritmetik devreleri, hata düzeltme, sihirli durum üretimi).</li>
+    <li>Ethereum, diğer blokzincirler ve akıllı sözleşmelerle ilgili ayrıntılar bu giriş dersinin kapsamı dışında.</li>
+  </ul>
+</Box>
+
+<Quiz id="kripto" />
+
+<Sources items={[
+  { text: 'P. W. Shor, "Polynomial-time algorithms for prime factorization and discrete logarithms on a quantum computer", SIAM Journal on Computing 26(5), 1484–1509 (1997)', href: 'https://arxiv.org/abs/quant-ph/9508027' },
+  { text: 'R. Babbush ve ark. (Google Quantum AI, Stanford, Ethereum Foundation), "Securing Elliptic Curve Cryptocurrencies against Quantum Vulnerabilities: Resource Estimates and Mitigations" (2026)', href: 'https://arxiv.org/abs/2603.28846' },
+  { text: 'D. Litinski, "How to compute a 256-bit elliptic curve private key with only 50 million Toffoli gates" (2023)', href: 'https://arxiv.org/abs/2306.08585' },
+  { text: 'M. Roetteler, M. Naehrig, K. M. Svore, K. Lauter, "Quantum resource estimates for computing elliptic curve discrete logarithms", ASIACRYPT 2017', href: 'https://arxiv.org/abs/1706.06752' },
+  { text: 'C. Gidney, "How to factor 2048 bit RSA integers with less than a million noisy qubits" (2025)', href: 'https://arxiv.org/abs/2505.15917' },
+  { text: 'D. Aggarwal ve ark., "Quantum attacks on Bitcoin, and how to protect against them", Ledger 3 (2018)', href: 'https://doi.org/10.5195/ledger.2018.127' },
+  { text: 'NIST, "NIST Releases First 3 Finalized Post-Quantum Encryption Standards" (13 Ağustos 2024)', href: 'https://www.nist.gov/news-events/news/2024/08/nist-releases-first-3-finalized-post-quantum-encryption-standards' },
+  { text: 'Glassnode, "Measuring Bitcoin\'s Quantum-Exposed Supply" (2026)', href: 'https://insights.glassnode.com/measuring-bitcoins-quantum-exposed-supply/' },
+  { text: 'D. Bluvstein ve ark., "Logical quantum processor based on reconfigurable atom arrays", Nature 626, 58–65 (2024)', href: 'https://doi.org/10.1038/s41586-023-06927-3' },
+  { text: 'N.-C. Chiu ve ark., "Continuous operation of a coherent 3,000-qubit system", Nature 646, 1075–1080 (2025)', href: 'https://doi.org/10.1038/s41586-025-09596-6' },
+  { text: 'Cointelegraph, Glassnode raporu ve BIP-360 (P2MR) hakkında haber', href: 'https://cointelegraph.com/news/nearly-10-bitcoin-supply-structurally-unsafe-quantum-breakthrough-glassnode' },
+  { text: 'M. Mosca, "Cybersecurity in an era with quantum computers: will we be ready?", Cryptology ePrint Archive 2015/1075', href: 'https://eprint.iacr.org/2015/1075', note: 'x + y > z eşitsizliği; dergi sürümü IEEE Security & Privacy (2018)' },
+  { text: 'ANSSI, BSI, NLNCSA, İsveç Silahlı Kuvvetleri, "Position Paper on Quantum Key Distribution" (Ocak 2024)', href: 'https://cyber.gouv.fr/en/publications/jointly-led-international-publications/position-paper-on-quantum-key-distribution/' },
+  { text: 'IETF, "Post-quantum hybrid ECDHE-MLKEM Key Agreement for TLSv1.3" (draft-ietf-tls-ecdhe-mlkem)', href: 'https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/', note: 'X25519MLKEM768 hibrit anahtar değişimi' },
+]} />

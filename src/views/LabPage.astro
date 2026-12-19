@@ -1,0 +1,79 @@
+---
+/** Devre laboratuvarı sayfası (iki dilli). */
+import Base from '../layouts/Base.astro';
+import CircuitLab from '../components/labs/CircuitLab.astro';
+import { getLang, localPath } from '../lib/i18n';
+import { u } from '../lib/url';
+const lang = getLang(Astro.url), L = (p: string) => u(localPath(p, lang));
+const T = {
+  tr: {
+    title: 'Laboratuvar: kendi devreni kur', eyebrow: 'Laboratuvar',
+    desc: 'Kuantum kapılarını yerleştir, durum vektörünü ve Bloch kürelerini canlı izle, devreni Qiskit koduna çevir ve 3D donanım simülasyonunda çalıştır.',
+    lede: 'Derslerde gördüğün her şeyi burada kendin dene. Bir kapı seç, devrede bir hücreye tıkla; durum vektörü, ölçüm olasılıkları ve her kübitin Bloch küresi anında güncellenir. "Durumu göster" kaydırıcısıyla devrenin herhangi bir anındaki durumu görebilirsin.',
+    gatesT: 'Kapılar',
+    gates: [
+      ['H', 'Hadamard: |0⟩ → |+⟩, süperpozisyon oluşturur'], ['X, Y, Z', 'Pauli kapıları: ilgili eksen etrafında 180° dönüş'],
+      ['S, T', 'Faz kapıları: z ekseni etrafında 90° ve 45°'], ['RX, RY, RZ', 'Seçtiğin açı kadar dönüş (Qiskit tanımıyla aynı)'],
+      ['CNOT', 'Kontrol 1 ise hedefe X uygular; dolanıklığın temel aracı'], ['CZ', 'İkisi de 1 ise fazı ters çevirir (simetrik)'], ['SWAP', 'İki kübitin durumunu yer değiştirir'],
+    ],
+    tipsT: 'Denemeler',
+    tips: [
+      'Hazır devrelerden "Faz geri tepmesi"ni seç ve q0\'ın Bloch okunun CNOT\'tan sonra nasıl döndüğüne bak: hedef değişmiyor, kontrol değişiyor.',
+      '"Grover (2 kübit)" devresini adım adım ilerlet ve |11⟩\'in olasılığının ancak son H kapılarında %100\'e çıktığını gör.',
+      'GHZ devresine dördüncü bir kübit ekle ve dolanıklığı bir CNOT daha ile genişlet.',
+      'Devreni "3D donanımda çalıştır" ile tuzaklı iyon simülasyonuna gönder ve lazerlerin her kapıyı nasıl uyguladığını izle.',
+    ],
+    note: 'Sitenin kuantum motoru, bu laboratuvardaki bütün kapı türleri için Qiskit 2.6 çıktısıyla otomatik olarak test edilir. Devren 5 kübit ve 16 sütunla sınırlı; Qiskit kodunu kopyalayıp daha büyük devreler kurabilirsin.',
+  },
+  en: {
+    title: 'Lab: build your own circuit', eyebrow: 'Lab',
+    desc: 'Place quantum gates, watch the state vector and Bloch spheres live, turn your circuit into Qiskit code and run it in the 3D hardware simulation.',
+    lede: 'Try everything from the lessons yourself. Pick a gate and click a cell in the circuit; the state vector, measurement probabilities and each qubit\'s Bloch sphere update instantly. With the "Show the state" slider you can see the state at any point in the circuit.',
+    gatesT: 'Gates',
+    gates: [
+      ['H', 'Hadamard: |0⟩ → |+⟩, creates superposition'], ['X, Y, Z', 'Pauli gates: 180° rotation about that axis'],
+      ['S, T', 'Phase gates: 90° and 45° about the z axis'], ['RX, RY, RZ', 'Rotation by the chosen angle (same definition as Qiskit)'],
+      ['CNOT', 'Applies X to the target if the control is 1; the basic tool of entanglement'], ['CZ', 'Flips the phase if both are 1 (symmetric)'], ['SWAP', 'Exchanges the states of two qubits'],
+    ],
+    tipsT: 'Things to try',
+    tips: [
+      'Pick the "Phase kickback" preset and watch q0\'s Bloch arrow after the CNOT: the target does not change, the control does.',
+      'Step through the "Grover (2 qubits)" circuit and see that the probability of |11⟩ only reaches 100% after the final H gates.',
+      'Add a fourth qubit to the GHZ circuit and extend the entanglement with one more CNOT.',
+      'Send your circuit to the trapped-ion simulation with "Run on 3D hardware" and watch how the lasers apply each gate.',
+    ],
+    note: 'The site\'s quantum engine is automatically tested against Qiskit 2.6 for every gate type in this lab. Circuits are limited to 5 qubits and 16 columns; copy the Qiskit code to build larger circuits.',
+  },
+}[lang];
+---
+<Base title={T.title} description={T.desc}>
+  <div class="wrap page">
+    <p class="eyebrow">{T.eyebrow}</p>
+    <h1>{T.title}</h1>
+    <p class="lede">{T.lede}</p>
+    <CircuitLab />
+    <div class="s3-links">
+      <a class="btn" href={L('laboratuvar/gurultu/')}>{lang === 'en' ? 'Try realistic noise (T₁/T₂ density matrix) →' : 'Gerçekçi gürültü (T₁/T₂ yoğunluk matrisi) →'}</a>
+      <a class="btn" href={L('algoritmalar/hata-duzeltme/')}>{lang === 'en' ? 'Quantum error correction (QEC) →' : 'Kuantum hata düzeltme (QEC) →'}</a>
+    </div>
+    <div class="two">
+      <div>
+        <h2>{T.gatesT}</h2>
+        <table><tbody>{T.gates.map(([g, d]) => <tr><td><code>{g}</code></td><td>{d}</td></tr>)}</tbody></table>
+      </div>
+      <div>
+        <h2>{T.tipsT}</h2>
+        <ul>{T.tips.map((x) => <li>{x}</li>)}</ul>
+        <p class="muted small">{T.note}</p>
+      </div>
+    </div>
+  </div>
+  <style>
+    .page { padding-top: 2rem; }
+    .lede { font-size: 1.1rem; color: var(--soft); max-width: 75ch; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+    @media (max-width: 820px) { .two { grid-template-columns: 1fr; } }
+    .small { font-size: .88rem; }
+    .s3-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 1rem 0 1.6rem; }
+  </style>
+</Base>

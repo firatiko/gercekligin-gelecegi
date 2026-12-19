@@ -1,0 +1,93 @@
+---
+/** Mosca eşitsizliği hesaplayıcısı: x (gizlilik ömrü) + y (göç süresi) ile z (kuantum ufku) karşılaştırması. */
+import { getLang } from '../../lib/i18n';
+const lang = getLang(Astro.url);
+const T = {
+  tr: {
+    title: 'Etkileşimli Mosca risk hesaplayıcısı',
+    x: 'Verinin gizli kalması gereken süre (x)', xh: 'Sağlık, finans, savunma ya da kimlik verisi kaç yıl gizli kalmalı?',
+    y: 'PQC göç süresi (y)', yh: 'Envanter, PKI ve TLS güncellemesi, donanım (HSM) değişimi ve test süresi.',
+    z: 'Kuantum ufku (z)', zh: 'Kriptografik açıdan tehlikeli bir kuantum bilgisayara kalan süre için senin varsayımın. Bu süreyi kimse bilmiyor.',
+    need: 'Gereken (x + y)', horizon: 'Ufuk (z)',
+  },
+  en: {
+    title: 'Interactive Mosca risk calculator',
+    x: 'How long the data must stay secret (x)', xh: 'How many years must health, financial, defence or identity data stay confidential?',
+    y: 'PQC migration time (y)', yh: 'Time for inventory, PKI and TLS upgrades, hardware (HSM) replacement and testing.',
+    z: 'Quantum horizon (z)', zh: 'Your assumption for the time until a cryptographically relevant quantum computer. Nobody knows this number.',
+    need: 'Needed (x + y)', horizon: 'Horizon (z)',
+  },
+}[lang];
+---
+<div class="lab mosca" data-lab="mosca" data-lang={lang}>
+  <div class="lab-head"><span class="lab-title">{T.title}</span><span class="badge" data-eq></span></div>
+  <div class="grid">
+    <label class="ctrl"><span class="row"><span>{T.x}</span><b data-v="x"></b></span>
+      <input type="range" min="1" max="30" value="10" data-in="x" /><small>{T.xh}</small></label>
+    <label class="ctrl"><span class="row"><span>{T.y}</span><b data-v="y"></b></span>
+      <input type="range" min="1" max="15" value="5" data-in="y" /><small>{T.yh}</small></label>
+    <label class="ctrl"><span class="row"><span>{T.z}</span><b data-v="z"></b></span>
+      <input type="range" min="3" max="35" value="15" data-in="z" /><small>{T.zh}</small></label>
+  </div>
+  <div class="mbars">
+    <span>{T.need}</span><div class="track"><i class="sx" data-b="x"></i><i class="sy" data-b="y"></i></div><b data-l="xy"></b>
+    <span>{T.horizon}</span><div class="track"><i class="sz" data-b="z"></i></div><b data-l="z"></b>
+  </div>
+  <p class="res" data-out aria-live="polite"></p>
+</div>
+
+<style>
+  .badge { font: 12px var(--mono); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-2); color: var(--accent-2); }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0 14px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  .ctrl { display: block; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--soft); margin-bottom: 8px; }
+  .row b { color: var(--text); font-family: var(--mono); white-space: nowrap; }
+  .ctrl input { width: 100%; accent-color: var(--accent-2); cursor: pointer; }
+  .ctrl small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+  .mbars { display: grid; grid-template-columns: 8.5rem 1fr 4.5rem; align-items: center; gap: 8px 10px; font-size: 13px; }
+  .mbars b { font-family: var(--mono); text-align: right; }
+  .track { height: 12px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; display: flex; }
+  .track i { display: block; height: 100%; transition: width .18s; }
+  .sx { background: var(--accent); } .sy { background: var(--accent-2); } .sz { background: var(--ok); }
+  .res { margin: 14px 0 0; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-2); font-size: 14px; line-height: 1.55; }
+  .res.high { border-color: color-mix(in srgb, #ff5c7a 65%, transparent); background: color-mix(in srgb, #ff5c7a 10%, var(--bg-2)); }
+  .res.warn { border-color: color-mix(in srgb, var(--warn) 65%, transparent); background: color-mix(in srgb, var(--warn) 10%, var(--bg-2)); }
+  .res.ok { border-color: color-mix(in srgb, var(--ok) 55%, transparent); background: color-mix(in srgb, var(--ok) 9%, var(--bg-2)); }
+</style>
+
+<script>
+  const L = {
+    tr: {
+      yr: 'yıl',
+      high: '<b>Risk bugünden başlamış (x + y > z):</b> Göç bitmeden şifrelenen veriler, gizli kalması gereken süre dolmadan çözülebilir. Kriptografik envanter çıkarmaya ve hibrit anahtar değişimine (ör. TLS 1.3\'te X25519 + ML-KEM-768) geçişi planlamaya hemen başlamak gerekir.',
+      warn: '<b>Sınırda (x + y ≈ z):</b> Göçte birkaç yıllık bir gecikme ya da beklenenden erken bir donanım atılımı seni risk bölgesine taşır. Kritik sistemlerde envanter ve pilot PQC testleri için doğru zaman.',
+      ok: '<b>Planlama payı var (x + y < z):</b> Acil bir risk görünmüyor; yine de yeni alınan uzun ömürlü sistemlerde algoritmanın sonradan değiştirilebilmesini (kriptografik çeviklik) şart koşmak ileride maliyeti düşürür.',
+    },
+    en: {
+      yr: 'yr',
+      high: '<b>The risk has already started (x + y > z):</b> data encrypted before the migration ends can be decrypted while it still has to stay secret. Start the cryptographic inventory and plan the move to hybrid key exchange (e.g. X25519 + ML-KEM-768 in TLS 1.3) now.',
+      warn: '<b>Borderline (x + y ≈ z):</b> a delay of a few years in the migration, or an earlier-than-expected hardware breakthrough, puts you in the risk zone. The right time for an inventory and pilot PQC tests on critical systems.',
+      ok: '<b>There is room to plan (x + y < z):</b> no urgent risk is visible; still, requiring that new long-lived systems can change algorithms later (crypto-agility) lowers future costs.',
+    },
+  };
+  for (const root of document.querySelectorAll<HTMLElement>('[data-lab="mosca"]')) {
+    const t = L[root.dataset.lang === 'en' ? 'en' : 'tr'];
+    const inp = (k: string) => root.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!;
+    const set = (sel: string, v: string) => (root.querySelector<HTMLElement>(sel)!.textContent = v);
+    const upd = () => {
+      const x = +inp('x').value, y = +inp('y').value, z = +inp('z').value, xy = x + y, max = Math.max(45, z);
+      set('[data-v="x"]', `${x} ${t.yr}`); set('[data-v="y"]', `${y} ${t.yr}`); set('[data-v="z"]', `${z} ${t.yr}`);
+      set('[data-eq]', `x + y = ${xy} · z = ${z}`); set('[data-l="xy"]', `${xy} ${t.yr}`); set('[data-l="z"]', `${z} ${t.yr}`);
+      root.querySelector<HTMLElement>('[data-b="x"]')!.style.width = `${(x / max) * 100}%`;
+      root.querySelector<HTMLElement>('[data-b="y"]')!.style.width = `${(y / max) * 100}%`;
+      root.querySelector<HTMLElement>('[data-b="z"]')!.style.width = `${(z / max) * 100}%`;
+      const out = root.querySelector<HTMLElement>('[data-out]')!;
+      const level = xy > z ? 'high' : z - xy <= 3 ? 'warn' : 'ok';
+      out.className = `res ${level}`;
+      out.innerHTML = t[level];
+    };
+    root.querySelectorAll('input').forEach((i) => i.addEventListener('input', upd));
+    upd();
+  }
+</script>

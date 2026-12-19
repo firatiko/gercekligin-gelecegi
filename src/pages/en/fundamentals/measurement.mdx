@@ -1,0 +1,84 @@
+---
+layout: ../../../layouts/Lesson.astro
+title: Superposition and measurement
+description: When you measure a qubit the result is probabilistic, the probabilities come from the squares of the amplitudes, and the measurement changes the state for good.
+module: Fundamentals
+moduleHref: en/fundamentals/
+step: Lesson 2 / 4
+prev: { href: en/fundamentals/qubit/, title: The qubit and the Bloch sphere }
+next: { href: en/fundamentals/interference/, title: Interference }
+notebook: 02-measurement.ipynb
+updated: 1 December 2026
+---
+import MeasureLab from '../../../components/labs/MeasureLab.astro';
+import Box from '../../../components/Box.astro';
+import Sources from '../../../components/Sources.astro';
+import Quiz from '../../../components/Quiz.astro';
+
+## The Born rule
+
+When you measure a qubit in the state <span class="ket">|ψ⟩ = α|0⟩ + β|1⟩</span> (the standard measurement, "in the Z basis"):
+
+<div class="math">P(0) = |α|² &nbsp;&nbsp;·&nbsp;&nbsp; P(1) = |β|²</div>
+
+This is the **Born rule** of quantum mechanics. It is also the reason for the condition <span class="ket">|α|² + |β|² = 1</span> from the previous lesson: the two probabilities must add up to 1.
+
+What matters is that the result is **random in a single run**. Measure a qubit in an equal superposition and you get 0 or 1, with no way at all to know in advance which one. You can see the probabilities only by repeating the experiment **many times** and counting the results.
+
+<MeasureLab />
+
+Leave θ at 90° and press "Measure once" a few times: 0 and 1 come at random. Then press "1000 times": the frequencies approach the expected values shown by the yellow lines. Also try θ = 0° and θ = 180°: without superposition the result is certain.
+
+## Measurement collapses the state
+
+After a measurement the qubit is no longer in its old superposition. If the result is 0 the state becomes <span class="ket">|0⟩</span>, if it is 1 the state becomes <span class="ket">|1⟩</span>. Measure the same qubit again right away and you get **the same result**. The second arrow in the lab shows the collapsed state after the last measurement.
+
+This has a practical consequence: on a quantum computer we run a circuit from the start hundreds or thousands of times. At the end of each run the qubits are measured and the state is lost. These runs are called **shots**.
+
+## The limits of statistics
+
+With N shots the measured frequency approaches the true probability with an error of about <span class="ket">√(p(1−p)/N)</span>. For p = 0.5 this error is about ±5% with 100 shots and ±0.5% with 10 000 shots. This is why results from real quantum computers are reported together with the number of shots.
+
+## We cannot "read" the state
+
+There is no way to learn α and β from a single qubit. A measurement gives only one bit and disturbs the state. Making a copy of an unknown state is also impossible (the **no-cloning theorem**). To learn an unknown state you have to measure many identical copies of it in different directions; this is called **state tomography**.
+
+To measure in other directions the qubit is first rotated and then measured in the standard way. For example, measuring "in the X basis" means applying an H gate first and then measuring. In lesson 4 we will try this with entangled qubits.
+
+<Box kind="not" title="How is a measurement done in hardware?">
+  <p>Trapped-ion computers use a laser for measurement: one of the two states of the ion scatters the laser light and emits photons, it "glows", while the other stays dark. A camera or photon counter reads the difference. You can watch this step in the 3D simulation of the <a href="../../hardware/">hardware module</a>.</p>
+</Box>
+
+<Box kind="dikkat">
+  <p>Measurement has nothing to do with "an observer looking" or with consciousness. Physically a measurement is an interaction between the qubit and a measuring device (such as a photon detector). What exactly happens during a measurement is still one of the debated interpretation questions of quantum mechanics. But everything needed for computation is fully determined by the Born rule and the collapse rule above.</p>
+</Box>
+
+## Try it with Qiskit
+
+```python
+from qiskit import QuantumCircuit
+from qiskit.primitives import StatevectorSampler
+
+qc = QuantumCircuit(1)
+qc.h(0)
+qc.measure_all()
+
+result = StatevectorSampler().run([qc], shots=1000).result()
+print(result[0].data.meas.get_counts())   # e.g. {'0': 507, '1': 493}
+```
+
+<Box kind="basit">
+  <ul>
+    <li>The lab assumes a perfect measurement. On real devices the measurement itself gives a wrong result with a small probability (readout error).</li>
+    <li>The random numbers come from the browser's pseudo-random number generator. The randomness of a real quantum measurement is a fundamental physical property; a simulation on a computer only imitates it statistically.</li>
+  </ul>
+</Box>
+
+<Quiz id="olcum" />
+
+<Sources items={[
+  { text: 'M. Born, "Zur Quantenmechanik der Stoßvorgänge", Zeitschrift für Physik 37, 863–867 (1926)', href: 'https://doi.org/10.1007/BF01397477', note: 'the first form of the Born rule' },
+  { text: 'W. K. Wootters, W. H. Zurek, "A single quantum cannot be cloned", Nature 299, 802–803 (1982)', href: 'https://doi.org/10.1038/299802a0', note: 'the no-cloning theorem' },
+  { text: 'M. A. Nielsen, I. L. Chuang, Quantum Computation and Quantum Information, Cambridge University Press (2010)', href: 'https://doi.org/10.1017/CBO9780511976667', note: 'Section 2.2.3 (quantum measurement)' },
+  { text: 'C. D. Bruzewicz et al., "Trapped-ion quantum computing: Progress and challenges", Applied Physics Reviews 6, 021314 (2019)', href: 'https://doi.org/10.1063/1.5088164', note: 'state detection in ions' },
+]} />

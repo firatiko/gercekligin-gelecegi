@@ -1,0 +1,111 @@
+---
+layout: ../../layouts/Lesson.astro
+title: "Varyasyonel algoritmalar: VQE ve QAOA"
+description: Bugünkü gürültülü kuantum bilgisayarlar için tasarlanmış yöntemler. Kuantum bilgisayar bir durum hazırlayıp ölçer, klasik bilgisayar parametreleri iyileştirir. Bir molekül modelinin enerjisini ve bir grafiğin en iyi kesimini birlikte bulalım.
+module: Algoritmalar
+moduleHref: algoritmalar/
+step: Ders 5 / 6
+prev: { href: algoritmalar/faz-kestirimi/, title: Faz kestirimi ve Shor }
+next: { href: laboratuvar/, title: "Laboratuvar: kendi devreni kur" }
+notebook: 09-vqe-qaoa.ipynb
+updated: 1 Aralık 2026
+---
+import VQELab from '../../components/labs/VQELab.astro';
+import QAOALab from '../../components/labs/QAOALab.astro';
+import Box from '../../components/Box.astro';
+import Sources from '../../components/Sources.astro';
+import Quiz from '../../components/Quiz.astro';
+
+## Neden "varyasyonel"?
+
+Shor ve Grover gibi algoritmalar uzun, derin devreler ister ve büyük problemlerde hata düzeltmeli kuantum bilgisayarlara ihtiyaç duyar. Bugünkü cihazlar ise gürültülü ve orta ölçekli; John Preskill bu döneme **NISQ** (Noisy Intermediate-Scale Quantum) adını verdi. Varyasyonel algoritmalar bu cihazlara uygun olsun diye tasarlandı:
+
+1. Kuantum bilgisayar, ayarlanabilir açılara (θ) sahip **kısa** bir devreyle bir durum hazırlar. Bu devreye **ansatz** denir.
+2. Durum ölçülür ve bir maliyet (örneğin enerji) hesaplanır.
+3. Klasik bir optimizasyon algoritması θ'yı değiştirir ve döngü tekrarlanır.
+
+Kuantum ve klasik bilgisayar bir ekip gibi çalışır.
+
+## VQE: en düşük enerjiyi bulmak
+
+Kimya ve malzeme biliminde en önemli sorulardan biri bir sistemin **taban durum enerjisidir**. Bu enerji bir **Hamiltonyen** H ile tarif edilir. **Varyasyon ilkesi** der ki: Hangi durumu hazırlarsan hazırla, ölçtüğün ortalama enerji asla taban enerjisinin altına inemez.
+
+<div class="math">E(θ) = ⟨ψ(θ)| H |ψ(θ)⟩ ≥ E₀</div>
+
+O hâlde E(θ)'yı en aza indiren θ'yı bulursak taban enerjisine yaklaşırız. Bu, **varyasyonel kuantum özdeğer çözücüdür** (VQE).
+
+Laboratuvarda iki etkileşen spinden oluşan basit bir model kullanıyoruz (enine alanlı Ising modeli):
+
+<div class="math">H = −Z₀Z₁ − h·(X₀ + X₁) &nbsp;&nbsp;→&nbsp;&nbsp; E₀ = −√(1 + 4h²)</div>
+
+İlk terim spinlerin aynı yönde durmasını, ikinci terim (h şiddetinde bir alan) ise süperpozisyonu ödüllendirir. Ansatz: her kübite bir RY(θ) dönüşü, ardından bir CNOT.
+
+<VQELab />
+
+"Optimize et"e bas: nokta enerji yüzeyinde aşağı doğru yürüyor ve tam taban enerjisine ulaşıyor. Sonra **CNOT'u kapat**: en iyi enerji artık tam değerin üstünde kalıyor. Bu modelin taban durumu dolanık bir durum, ve dolanıklık üretemeyen bir ansatz ona asla ulaşamaz.
+
+Yürüyüş yönü **parametre kaydırma kuralıyla** hesaplanıyor: RY gibi kapılar için enerjinin θ'ya göre türevi, aynı devrenin θ ± π/2 ile iki kez çalıştırılmasından tam olarak elde edilir. Gerçek donanımda da gradyanlar böyle ölçülür.
+
+## QAOA: en iyi kesimi bulmak
+
+**Kuantum yaklaşık optimizasyon algoritması** (QAOA), aynı fikri kombinatoryal optimizasyona uygular. Örnek problem **MaxCut**: bir grafiğin düğümlerini iki gruba ayır, öyle ki iki grup arasında kalan kenar sayısı en büyük olsun. MaxCut, birbiriyle çakışan işleri iki makineye, iki vardiyaya ya da iki hatta dağıtmak gibi problemlerin basit bir modelidir.
+
+QAOA'da her bit dizisi z bir bölünmeyi temsil eder ve C(z) kesilen kenar sayısıdır. Devre iki işlemi sırayla uygular:
+
+- **Maliyet adımı** <span class="ket">e<sup>−iγ·C</sup></span>: her bölünmeye, kestiği kenar sayısıyla orantılı bir faz ekler.
+- **Karıştırma adımı** <span class="ket">e<sup>−iβ·ΣX</sup></span>: bütün kübitleri RX ile döndürüp fazları olasılıklara çevirir (girişim).
+
+p katmanlı bir QAOA'nın 2p parametresi (γ, β) vardır. Laboratuvarda p = 1.
+
+<QAOALab />
+
+Isı haritasında en parlak noktaya tıkla ya da "En iyi γ, β'yı bul"a bas, sonra birkaç kez ölç. Kare grafikte p = 1 ile beklenen kesim en fazla 3'tür (en büyük kesim 4); en iyi çözümler (yeşil) yine de çoğunlukla ilk sıralarda çıkar. Katman sayısı p arttıkça yaklaşım oranı iyileşir.
+
+<Box kind="guven" title="Bugün ne kadar faydalı?">
+  <p>Varyasyonel algoritmalar, bugünkü donanımda gerçek deneylerin yapılabildiği yöntemlerdir: küçük moleküllerin enerjileri hesaplandı, küçük optimizasyon problemleri çözüldü. Ama pratik boyutlarda klasik yöntemlere karşı <b>kanıtlanmış bir üstünlükleri yok</b>. Örneğin MaxCut için klasik Goemans–Williamson algoritması her grafikte, beklenen değer olarak, en büyük kesimin en az %87,8'ini bulur. Ayrıca parametre sayısı arttıkça enerji yüzeyinin çoğu yerde düzleştiği ("çorak platolar") ve optimizasyonun zorlaştığı gösterildi. Varyasyonel algoritmalar aktif bir araştırma alanı; abartılı iddialara karşı dikkatli olmak gerekir.</p>
+</Box>
+
+## Qiskit ile dene
+
+VQE: Qiskit'in Estimator ilkeliyle enerjiyi ölç, SciPy ile optimize et.
+
+```python
+import numpy as np
+from scipy.optimize import minimize
+from qiskit import QuantumCircuit
+from qiskit.circuit import Parameter
+from qiskit.quantum_info import SparsePauliOp
+from qiskit.primitives import StatevectorEstimator
+
+h = 1.0
+H = SparsePauliOp.from_list([("ZZ", -1.0), ("IX", -h), ("XI", -h)])
+t0, t1 = Parameter("θ0"), Parameter("θ1")
+ansatz = QuantumCircuit(2)
+ansatz.ry(t0, 0); ansatz.ry(t1, 1); ansatz.cx(0, 1)
+
+est = StatevectorEstimator()
+enerji = lambda th: float(est.run([(ansatz, H, th)]).result()[0].data.evs)
+sonuc = minimize(enerji, x0=[2.2, -2.4], method="COBYLA")
+print(round(sonuc.fun, 4), round(-np.sqrt(1 + 4 * h**2), 4))   # -2.2361 -2.2361
+```
+
+<Box kind="basit">
+  <ul>
+    <li>Laboratuvar enerjiyi ve kesim değerini <b>kesin</b> beklenen değer olarak hesaplıyor. Gerçek cihazda bu değerler sonlu sayıda atıştan tahmin edilir; istatistiksel gürültü ve donanım gürültüsü optimizasyonu zorlaştırır.</li>
+    <li>İki spinlik model, gerçek kimya problemlerinin çok basit bir benzeridir. Gerçek moleküllerde Hamiltonyen yüzlerce terimden oluşur ve kübit sayısı hızla artar.</li>
+    <li>QAOA laboratuvarındaki "en iyi γ, β" bir ızgara aramasıyla bulunuyor. Gerçek uygulamalarda bu arama, kuantum devrenin kendisi kullanılarak yapılır ve pahalıdır.</li>
+  </ul>
+</Box>
+
+<Quiz id="vqe" />
+
+<Sources items={[
+  { text: 'J. Preskill, "Quantum Computing in the NISQ era and beyond", Quantum 2, 79 (2018)', href: 'https://doi.org/10.22331/q-2018-08-06-79' },
+  { text: 'A. Peruzzo ve ark., "A variational eigenvalue solver on a photonic quantum processor", Nature Communications 5, 4213 (2014)', href: 'https://doi.org/10.1038/ncomms5213' },
+  { text: "P. J. J. O'Malley ve ark., \"Scalable quantum simulation of molecular energies\", Physical Review X 6, 031007 (2016)", href: 'https://doi.org/10.1103/PhysRevX.6.031007' },
+  { text: 'J. Tilly ve ark., "The Variational Quantum Eigensolver: a review of methods and best practices", Physics Reports 986, 1–128 (2022)', href: 'https://arxiv.org/abs/2111.05176' },
+  { text: 'E. Farhi, J. Goldstone, S. Gutmann, "A Quantum Approximate Optimization Algorithm" (2014)', href: 'https://arxiv.org/abs/1411.4028' },
+  { text: 'K. Mitarai, M. Negoro, M. Kitagawa, K. Fujii, "Quantum circuit learning", Physical Review A 98, 032309 (2018)', href: 'https://doi.org/10.1103/PhysRevA.98.032309', note: 'parametre kaydırma kuralı' },
+  { text: 'J. R. McClean ve ark., "Barren plateaus in quantum neural network training landscapes", Nature Communications 9, 4812 (2018)', href: 'https://doi.org/10.1038/s41467-018-07090-4' },
+  { text: 'M. X. Goemans, D. P. Williamson, "Improved approximation algorithms for maximum cut and satisfiability problems using semidefinite programming", Journal of the ACM 42(6), 1115–1145 (1995)', href: 'https://doi.org/10.1145/227683.227684' },
+]} />

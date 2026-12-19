@@ -1,0 +1,95 @@
+---
+layout: ../../layouts/Lesson.astro
+title: Grover araması
+description: Sırasız N elemanlı bir listede aranan elemanı klasik bilgisayar ortalama N/2 denemede bulur, Grover algoritması yaklaşık (π/4)√N adımda. Sırrı, "ortalama etrafında yansıtma".
+module: Algoritmalar
+moduleHref: algoritmalar/
+step: Ders 2 / 6
+prev: { href: algoritmalar/deutsch-jozsa/, title: Deutsch–Jozsa }
+next: { href: algoritmalar/qft/, title: Kuantum Fourier dönüşümü }
+notebook: 06-grover.ipynb
+updated: 1 Aralık 2026
+---
+import GroverLab from '../../components/labs/GroverLab.astro';
+import Box from '../../components/Box.astro';
+import Sources from '../../components/Sources.astro';
+import Quiz from '../../components/Quiz.astro';
+
+## Problem
+
+N olası cevap içinden **bir tanesi** aradığımız cevap. Bir cevabın doğru olup olmadığını söyleyen bir kâhinimiz var, ama cevaplar arasında hiçbir yapı yok (sıralı değiller, ipucu yok). Klasik olarak tek yol tek tek denemektir: ortalama N/2, en kötü durumda N−1 deneme.
+
+Lov Grover 1996'da bir kuantum bilgisayarın bu işi yaklaşık <span class="ket">(π/4)·√N</span> kâhin sorgusuyla yapabileceğini gösterdi. Bir milyon elemanda bu, yarım milyon yerine yaklaşık 785 sorgu demek.
+
+## İki adımlı döngü
+
+1. **Başlangıç:** Bütün kübitlere H. Her cevabın genliği <span class="ket">1/√N</span>.
+2. **Kâhin:** Aranan cevabın genliğinin işaretini çevirir (faz geri tepmesi, önceki dersteki gibi). Olasılıklar değişmez.
+3. **Difüzyon:** Her genliği **ortalama etrafında yansıtır**: <span class="ket">a → 2·ort − a</span>.
+
+Kâhin aranan genliği negatife çevirdiği için ortalama biraz düşer. Yansıtmada, ortalamanın çok altında kalan bu genlik ortalamanın çok üstüne fırlar, diğerleri ise biraz küçülür. 2. ve 3. adımlar tekrarlandıkça aranan genlik büyür.
+
+<GroverLab />
+
+"① Kâhin" ve "② Difüzyon" düğmelerine sırayla bas ve sarı ortalama çizgisini izle. 3 kübitte (N = 8) 2 iterasyon sonra başarı olasılığı %94,5'e çıkıyor. Bir iterasyon daha yaparsan olasılık **düşüyor**: Grover algoritmasında doğru anda durmak gerekir.
+
+## Geometrik resim
+
+Grover algoritması aslında iki boyutlu bir düzlemde bir dönüştür. Bir eksen aranan durum <span class="ket">|w⟩</span>, diğeri geri kalan her şeyin eşit süperpozisyonu. Başlangıç durumu bu düzlemde, <span class="ket">sin θ = 1/√N</span> olacak şekilde küçük bir θ açısında durur. Her iterasyon (kâhin + difüzyon) durumu 2θ kadar <span class="ket">|w⟩</span>'ye doğru döndürür. k iterasyondan sonra:
+
+<div class="math">P(başarı) = sin²((2k + 1)·θ)</div>
+
+Laboratuvardaki eğri tam olarak bu formül. Yaklaşık π/2'ye ulaşmak için <span class="ket">k ≈ (π/4)·√N</span> iterasyon gerekir. Daha fazlası durumu |w⟩'den uzaklaştırmaya başlar. M tane aranan cevap varsa gereken iterasyon sayısı <span class="ket">(π/4)·√(N/M)</span> olur.
+
+## Devrede difüzyon
+
+Difüzyon işlemi <span class="ket">2|s⟩⟨s| − I</span> şeklinde yazılır; burada |s⟩ eşit süperpozisyon. Devrede şöyle kurulur: bütün kübitlere H, sonra X, sonra çoklu kontrollü bir Z, sonra yine X ve H. Bu dizi difüzyonu −1 global faz farkıyla verir; global faz ölçülemediği için sonuç aynıdır.
+
+<Box kind="dikkat">
+  <p>Grover algoritması çoğu zaman "kuantum veritabanı araması" diye anlatılır, ama bu yanıltıcıdır. Algoritmanın çalışması için verilerin bir kâhin devresi olarak kuantum bilgisayarın içinde bulunması gerekir. Klasik bir veritabanını bu biçime yüklemek zaten en az N adım sürer. Grover'ın asıl kullanım alanı, cevabı <b>kontrol etmesi kolay</b> ama <b>bulması zor</b> problemlerdir (örneğin bir şifre anahtarının denenmesi ya da bir kısıt problemini sağlayan bir çözümün aranması).</p>
+</Box>
+
+<Box kind="guven" title="Hız avantajı ne kadar büyük?">
+  <p>Grover'ın karekök hızlanması kanıtlanmış bir sınırdır: Yapısız arama için hiçbir kuantum algoritması yaklaşık √N'den daha az sorgu kullanamaz (Bennett, Bernstein, Brassard ve Vazirani, 1997). Ama sadece karekök ölçüsünde bir hızlanma, hata düzeltmeli bir kuantum bilgisayarın her işlemi klasik bir işlemciden çok daha yavaş yapacağı düşünülünce pratikte erir. 2021 tarihli bir analiz, karesel hızlanmaların öngörülebilir donanımda gerçek bir avantaja dönüşmesinin çok zor olduğunu savunuyor. Bu yüzden Grover'ın etkisi en çok kriptografi tartışmalarında konuşulur: anahtar uzunluklarını iki katına çıkarmak, simetrik şifreleri Grover'a karşı korumak için yeterli kabul edilir.</p>
+</Box>
+
+## Qiskit ile dene
+
+3 kübitte <span class="ket">|101⟩</span>'i arayalım. Kâhin ve difüzyon, çoklu kontrollü Z ile kurulur (H + çoklu kontrollü X + H):
+
+```python
+from qiskit import QuantumCircuit
+from qiskit.quantum_info import Statevector
+
+def mcz(qc, qubits):                     # çoklu kontrollü Z
+    qc.h(qubits[-1]); qc.mcx(qubits[:-1], qubits[-1]); qc.h(qubits[-1])
+
+n, aranan = 3, "101"                     # Qiskit sırası: soldaki bit q2
+qs = list(range(n))
+qc = QuantumCircuit(n)
+qc.h(qs)
+for _ in range(2):                       # (π/4)·√8 ≈ 2 iterasyon
+    sifir = [q for q in qs if aranan[::-1][q] == "0"]
+    qc.x(sifir); mcz(qc, qs); qc.x(sifir)            # kâhin
+    qc.h(qs); qc.x(qs); mcz(qc, qs); qc.x(qs); qc.h(qs)  # difüzyon
+
+p = Statevector(qc).probabilities_dict()
+print(round(p["101"], 4))                # 0.9453
+```
+
+<Box kind="basit">
+  <ul>
+    <li>Laboratuvar difüzyonu doğrudan "ortalama etrafında yansıtma" olarak uyguluyor ve kâhini ideal bir işaret çevirme olarak alıyor. Gerçek bir devrede ikisi de çoklu kontrollü kapılara ve onların daha temel kapılara ayrıştırılmasına dayanır; kübit sayısı arttıkça devre derinleşir.</li>
+    <li>Gürültü yok. Gerçek cihazlarda derin Grover devreleri, hata düzeltme olmadan, birkaç kübitten sonra güvenilir sonuç vermez.</li>
+  </ul>
+</Box>
+
+<Quiz id="grover" />
+
+<Sources items={[
+  { text: 'L. K. Grover, "A fast quantum mechanical algorithm for database search", Proc. 28th ACM STOC, 212–219 (1996)', href: 'https://arxiv.org/abs/quant-ph/9605043' },
+  { text: 'C. H. Bennett, E. Bernstein, G. Brassard, U. Vazirani, "Strengths and weaknesses of quantum computing", SIAM Journal on Computing 26(5), 1510–1523 (1997)', href: 'https://arxiv.org/abs/quant-ph/9701001', note: '√N alt sınırı' },
+  { text: 'M. Boyer, G. Brassard, P. Høyer, A. Tapp, "Tight bounds on quantum searching", Fortschritte der Physik 46, 493–505 (1998)', href: 'https://arxiv.org/abs/quant-ph/9605034', note: 'birden fazla aranan eleman' },
+  { text: 'R. Babbush ve ark., "Focus beyond quadratic speedups for error-corrected quantum advantage", PRX Quantum 2, 010103 (2021)', href: 'https://doi.org/10.1103/PRXQuantum.2.010103' },
+  { text: 'M. A. Nielsen, I. L. Chuang, Quantum Computation and Quantum Information, Cambridge University Press (2010)', href: 'https://doi.org/10.1017/CBO9780511976667', note: 'Bölüm 6' },
+]} />
