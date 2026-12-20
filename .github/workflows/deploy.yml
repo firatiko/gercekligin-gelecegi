@@ -13,9 +13,11 @@ permissions:
   pages: write
   id-token: write
 
+# Ana daldaki yayınlar tek sırada ve yarıda kesilmeden çalışır. Çekme isteklerinin (ör. Dependabot) testleri
+# kendi gruplarında çalışır ve yalnızca aynı isteğin eski testini iptal eder; ana daldaki yayını iptal etmez.
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:

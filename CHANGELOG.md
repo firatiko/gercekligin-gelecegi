@@ -11,6 +11,7 @@
 - **Keşif modülü (1.1.1):** platforma dönüş ve dil düğmelerinin erişilebilir adı görünen yazıyla başlıyor; yan paneller, zaman çizelgesi ve yolculuk katmanı adlandırılmış bölgeler; ölçek merdiveni başlığı doğru düzeyde; kaydırılabilir bilgi kartı klavyeyle odaklanabiliyor; görünüm onay kutuları büyütüldü.
 - **404 sayfası:** bulunamayan adresler için iki dilli sayfa; arama motorlarına kapalı (`noindex`).
 - **Güvenlik ve bakım:** `SECURITY.md` (özel güvenlik açığı bildirimi ve e-posta), `.github/dependabot.yml` (haftalık npm, aylık GitHub Actions güncellemeleri).
+- **Yayın iş akışı:** çekme isteklerinin testleri artık ana daldaki site yayınını iptal etmiyor; yayınlar sırayla ve yarıda kesilmeden çalışıyor.
 - **Testler:** form denetimlerinin etiketlerini, 404 sayfasını ve güvenlik/bakım dosyalarını denetleyen yeni testler.
 
 ## 0.3.1 · 10 Aralık 2026
