@@ -4,10 +4,10 @@ import { SITE, NAV, site } from '../site.config';
 import { u } from '../lib/url';
 import { getLang, altPath, localPath, UI } from '../lib/i18n';
 
-interface Props { title?: string; description?: string; wide?: boolean }
+interface Props { title?: string; description?: string; wide?: boolean; noindex?: boolean }
 const lang = getLang(Astro.url);
 const S = site(lang), t = UI[lang];
-const { title, description = S.description } = Astro.props;
+const { title, description = S.description, noindex = false } = Astro.props;
 const pageTitle = title ? `${title} · ${S.name}` : `${S.fullName} · ${S.tagline}`;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const path = Astro.url.pathname.slice(base.length).replace(/^\//, '');
@@ -30,10 +30,14 @@ const trPath = lang === 'tr' ? path : other;
   <meta property="og:description" content={description} />
   <meta name="theme-color" content="#070a14" />
   <link rel="icon" href={u('favicon.svg')} type="image/svg+xml" />
-  <link rel="canonical" href={abs(path)} />
-  <link rel="alternate" hreflang={lang} href={abs(path)} />
-  <link rel="alternate" hreflang={lang === 'tr' ? 'en' : 'tr'} href={abs(other)} />
-  <link rel="alternate" hreflang="x-default" href={abs(trPath)} />
+  {noindex ? <meta name="robots" content="noindex" /> : (
+    <>
+      <link rel="canonical" href={abs(path)} />
+      <link rel="alternate" hreflang={lang} href={abs(path)} />
+      <link rel="alternate" hreflang={lang === 'tr' ? 'en' : 'tr'} href={abs(other)} />
+      <link rel="alternate" hreflang="x-default" href={abs(trPath)} />
+    </>
+  )}
   <meta property="og:type" content="website" />
   <meta property="og:url" content={abs(path)} />
   <meta property="og:image" content={abs('og.png')} />
@@ -81,6 +85,30 @@ const trPath = lang === 'tr' ? path : other;
       </div>
     </div>
   </footer>
+  <script>
+    // Ekrana sığmayıp kaydırılan içerik kutularını (formül, tablo, devre ızgarası) klavyeyle odaklanabilir yapar.
+    // Yalnızca gerçekten taşan ve içinde odaklanabilir öğe olmayan kutulara dokunur; ekran genişleyince geri alır.
+    const SCROLL_LABEL = document.documentElement.lang === 'en' ? 'Scrollable content' : 'Kaydırılabilir içerik';
+    const FOCUSABLE = 'a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])';
+    function markScrollables() {
+      for (const el of document.querySelectorAll<HTMLElement>('main *')) {
+        const auto = el.dataset.scrollFocus === 'auto';
+        if (!auto && el.hasAttribute('tabindex')) continue;
+        const cs = getComputedStyle(el);
+        const scrolls = /auto|scroll/.test(cs.overflowX + ' ' + cs.overflowY)
+          && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);
+        if (scrolls && !auto && !el.querySelector(FOCUSABLE)) {
+          el.tabIndex = 0; el.setAttribute('role', 'group'); el.setAttribute('aria-label', SCROLL_LABEL); el.dataset.scrollFocus = 'auto';
+        } else if (!scrolls && auto) {
+          el.removeAttribute('tabindex'); el.removeAttribute('role'); el.removeAttribute('aria-label'); delete el.dataset.scrollFocus;
+        }
+      }
+    }
+    markScrollables();
+    addEventListener('load', markScrollables);
+    let scrollTimer: number | undefined;
+    addEventListener('resize', () => { clearTimeout(scrollTimer); scrollTimer = setTimeout(markScrollables, 200); });
+  </script>
   <style>
     .skip { position: absolute; left: -999px; top: 0; background: var(--accent); color: #000; padding: 0.5rem 1rem; z-index: 99; }
     .skip:focus { left: 1rem; }

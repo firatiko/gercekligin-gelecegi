@@ -12,7 +12,7 @@ const T = {
   tr: {
     title: '3D Kuantum İşlemci Simülasyonu', control: 'Kontrol', controlT: 'Kontrol paneli (1)', state: 'Durum', stateT: 'Durum paneli (2)', circ: 'Devre', circT: 'Devre (3)',
     back: 'Siteye dön', cinema: 'Sinema modu', cinemaT: 'Sinema modu: tüm panelleri gizle (H)', head: 'Kuantum İşlemcinin İçinden', min: 'Küçült', hide: 'Gizle',
-    play: '▶ Oynat', step: '⏭ Adım', reset: '↺ Sıfırla', speed: 'Hız', legend: 'Gösterge',
+    play: '▶ Oynat', step: '⏭ Adım', reset: '↺ Sıfırla', speed: 'Hız', legend: 'Gösterge', algo: 'Algoritma',
     lg: ['Pompa (hazırlama)', 'Tek kübit kapısı', 'İki kübit kapısı', 'Ölçüm / görüntüleme', 'Kübit |0⟩', 'Kübit |1⟩', 'Hareketli cımbız', 'Dolanıklık bağı'],
     sv: 'Durum vektörü |ψ⟩', probs: 'Olasılıklar · genlik²', shotsH: 'Ölçüm sonuçları (atışlar)', none: 'Henüz ölçüm yok.', shots: '⚡ 100 atış', clear: 'Temizle',
     shotNote: 'Gerçek kuantum bilgisayarda tek çalıştırma tek bir sonuç verir. Olasılıkları görmek için devre yüzlerce kez çalıştırılır.',
@@ -21,7 +21,7 @@ const T = {
   en: {
     title: '3D Quantum Processor Simulation', control: 'Controls', controlT: 'Control panel (1)', state: 'State', stateT: 'State panel (2)', circ: 'Circuit', circT: 'Circuit (3)',
     back: 'Back to site', cinema: 'Cinema mode', cinemaT: 'Cinema mode: hide all panels (H)', head: 'Inside a Quantum Processor', min: 'Minimise', hide: 'Hide',
-    play: '▶ Play', step: '⏭ Step', reset: '↺ Reset', speed: 'Speed', legend: 'Legend',
+    play: '▶ Play', step: '⏭ Step', reset: '↺ Reset', speed: 'Speed', legend: 'Legend', algo: 'Algorithm',
     lg: ['Pump (preparation)', 'Single-qubit gate', 'Two-qubit gate', 'Measurement / imaging', 'Qubit |0⟩', 'Qubit |1⟩', 'Moving tweezer', 'Entanglement bond'],
     sv: 'State vector |ψ⟩', probs: 'Probabilities · amplitude²', shotsH: 'Measurement results (shots)', none: 'No measurements yet.', shots: '⚡ 100 shots', clear: 'Clear',
     shotNote: 'On a real quantum computer one run gives one result. To see the probabilities the circuit is run hundreds of times.',
@@ -55,6 +55,7 @@ const T = {
   .phead{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 16px;cursor:pointer;user-select:none}
   .phead .t{flex:1;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);font-weight:600}
   .phead .t.big{font-size:16px;text-transform:none;letter-spacing:.2px;color:var(--text)}
+  .phead h1.t{margin:0;font-family:inherit;line-height:inherit}
   .ibtn{background:none;border:1px solid transparent;color:var(--muted);border-radius:7px;width:26px;height:26px;padding:0;font-size:14px;line-height:1;cursor:pointer}
   .ibtn:hover{border-color:var(--line);color:var(--text);background:rgba(255,255,255,.06)}
   .pbody{padding:0 16px 14px}
@@ -108,7 +109,7 @@ const T = {
   body.cinema #hint{display:none}
   .kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:10px}
   @media (max-width:1000px){ #left{width:300px} #right{width:260px} }
-  @media (max-width:760px){ #left{width:calc(100% - 28px);max-height:45%} #right{width:calc(100% - 28px);top:auto;bottom:70px;max-height:40%} #hint{display:none} #toolbar button span{display:none} }
+  @media (max-width:760px){ #left{width:calc(100% - 28px);max-height:45%} #right{width:calc(100% - 28px);top:auto;bottom:70px;max-height:40%} #hint{display:none} #toolbar button span,#toolbar a.tbtn span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} }
 
   #toolbar a.tbtn{font:inherit;font-size:12.5px;padding:6px 10px;border-radius:8px;color:var(--text);background:rgba(255,255,255,.06);border:1px solid var(--line);text-decoration:none;display:inline-flex;align-items:center;gap:4px}
   #toolbar a.tbtn:hover{background:rgba(255,255,255,.12)}
@@ -116,6 +117,7 @@ const T = {
 </style>
 </head>
 <body>
+<main>
 
 <div id="app"></div>
 
@@ -128,16 +130,16 @@ const T = {
 </div>
 
 <div id="left" class="panel">
-  <div class="phead" data-panel="left"><div class="t big">{T.head}</div><button class="ibtn" data-min title={T.min}>–</button><button class="ibtn" data-close title={T.hide}>✕</button></div>
+  <div class="phead" data-panel="left"><h1 class="t big">{T.head}</h1><button class="ibtn" data-min title={T.min}>–</button><button class="ibtn" data-close title={T.hide}>✕</button></div>
   <div class="pbody">
     <div class="sub" id="rigSub"></div>
-    <select id="algo"></select>
+    <select id="algo" aria-label={T.algo}></select>
     <div class="row">
       <button id="play" class="primary">{T.play}</button>
       <button id="step">{T.step}</button>
       <button id="reset">{T.reset}</button>
     </div>
-    <div class="speed">{T.speed} <input id="speed" type="range" min="0.25" max="3" step="0.05" value="1"><span id="speedV">1.0×</span></div>
+    <div class="speed">{T.speed} <input id="speed" aria-label={T.speed} type="range" min="0.25" max="3" step="0.05" value="1"><span id="speedV">1.0×</span></div>
     <div id="stepBox"><div id="stepIdx"></div><div id="stepTitle"></div><div id="stepDesc"></div></div>
     <h2>{T.legend}</h2>
     <div class="legend">
@@ -177,6 +179,7 @@ const T = {
 </div>
 <div id="hint">{T.hint}<br><span class="kbd">{T.space}</span> {T.kPlay} · <span class="kbd">→</span> {T.kStep} · <span class="kbd">H</span> {T.kCinema} · <span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span> {T.kPanels}</div>
 
+</main>
 
 <script>
   import '../scripts/hardware-sim.js';

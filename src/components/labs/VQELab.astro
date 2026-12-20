@@ -13,7 +13,7 @@ const t = VQEL[getLang(Astro.url)];
       <div class="axis"><span>θ₀ = −π</span><span>θ₀ →</span><span>+π</span></div>
     </div>
     <div>
-      <div class="slider"><label>{t.h}</label><input data-h type="range" min="0" max="2" step="0.05" value="1"><output></output></div>
+      <div class="slider"><label>{t.h}</label><input data-h aria-label={t.h} type="range" min="0" max="2" step="0.05" value="1"><output></output></div>
       <label class="chk"><input type="checkbox" data-ent checked> {t.ent}</label>
       <div class="controls">
         <button class="btn small primary" data-opt>{t.opt}</button>

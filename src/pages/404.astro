@@ -1,0 +1,39 @@
+---
+/**
+ * Bulunamayan sayfalar için iki dilli 404 sayfası.
+ * GitHub Pages bu dosyayı (dist/404.html) sitedeki her bulunamayan adres için gösterir;
+ * sayfa herhangi bir derinlikte açılabildiği için bağlantılar taban yoluna göre mutlak üretilir (u()).
+ */
+import Base from '../layouts/Base.astro';
+import { NAV } from '../site.config';
+import { localPath } from '../lib/i18n';
+import { u } from '../lib/url';
+---
+<Base title="Sayfa bulunamadı · Page not found" description="Aradığın sayfa bulunamadı. The page you were looking for was not found." noindex>
+  <section class="wrap nf">
+    <p class="eyebrow">404</p>
+    <h1>Sayfa bulunamadı</h1>
+    <p class="muted">Aradığın sayfa taşınmış ya da adres yanlış yazılmış olabilir. Aşağıdaki bölümlerden devam edebilirsin.</p>
+    <ul class="nf-links">
+      <li><a class="btn small primary" href={u('')}>Ana sayfa</a></li>
+      {NAV.map((n) => <li><a class="btn small" href={u(n.href)}>{n.tr}</a></li>)}
+    </ul>
+
+    <div lang="en" class="nf-en">
+      <h2>Page not found</h2>
+      <p class="muted">The page you were looking for may have moved, or the address may be mistyped. You can continue from one of the sections below.</p>
+      <ul class="nf-links">
+        <li><a class="btn small primary" href={u('en/')}>Home</a></li>
+        {NAV.map((n) => <li><a class="btn small" href={u(localPath(n.href, 'en'))}>{n.en}</a></li>)}
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .nf { padding: 4.5rem 1.4rem 1rem; max-width: 760px; }
+  .nf-links { list-style: none; padding: 0; margin: 1.2rem 0 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .nf-links li { margin: 0; }
+  .nf-en { margin-top: 3rem; padding-top: 1.6rem; border-top: 1px solid var(--line); }
+  .nf-en h2 { margin-top: 0; }
+</style>

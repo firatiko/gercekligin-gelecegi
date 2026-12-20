@@ -1,0 +1,26 @@
+# Bağımlılık güncellemeleri: Dependabot güncel sürümler için çekme isteği açar; testler (Test ve yayın) her isteği denetler.
+# Keşif modülü (labs/triptofan-super-isima) bilerek dışarıda: kilit dosyası derlenmiş sayfanın kaynak özetine dahil,
+# bu yüzden onun bağımlılıkları elle güncellenip "npm run kesif" ile yeniden derlenir.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      kucuk-guncellemeler:
+        update-types: [minor, patch]
+    ignore:
+      # three.js 0.x sürümlerinde her ara sürüm kırıcı değişiklik içerebilir; 3D sahneler r160'a göre yazıldı
+      - dependency-name: three
+        update-types: [version-update:semver-minor, version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      is-akislari:
+        patterns: ["*"]

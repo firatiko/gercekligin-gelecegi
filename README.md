@@ -124,7 +124,7 @@ docs/img/                 ← README görselleri
 
 **GitHub Pages:** Depoyu GitHub'a gönder, Settings → Pages → Source: **GitHub Actions** seç. `.github/workflows/deploy.yml` her `main` gönderiminde testleri ve defterleri çalıştırır, siteyi derler ve yayınlar. Depo ve site adresi `src/site.config.ts` içinde.
 
-**Sürümler:** `git tag v0.3.1 && git push origin v0.3.1`. `.github/workflows/release.yml` testleri çalıştırır, çevrimdışı paketi ve defterleri ZIP olarak GitHub Releases'a ekler. Etiket, `package.json` ve `CITATION.cff` içindeki sürümle aynı olmalı (testler bunu denetler).
+**Sürümler:** `git tag v0.3.2 && git push origin v0.3.2`. `.github/workflows/release.yml` testleri çalıştırır, çevrimdışı paketi ve defterleri ZIP olarak GitHub Releases'a ekler. Etiket, `package.json` ve `CITATION.cff` içindeki sürümle aynı olmalı (testler bunu denetler).
 
 **Çevrimdışı sürüm:** `npm run build:offline` komutu `offline/` klasörünü üretir. Her sayfa CSS, JavaScript ve fontları içine gömülü, tek başına çalışan bir `.html` dosyasıdır. `BASLAT.html` dosyasına çift tıklamak yeterli.
 

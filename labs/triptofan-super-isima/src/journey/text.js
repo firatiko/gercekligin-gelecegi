@@ -10,6 +10,8 @@ export const JT = {
     toBrain: '🧠 Beyin yolculuğu',
     backPlatform: '← Platform',
     backPlatformAria: 'Platforma dön',
+    langAria: 'EN, İngilizceye geç',
+    cardAria: 'Seviye bilgisi',
     lv: {
       brain: {
         src: 'Azevedo ve ark. (2009), J. Comp. Neurol. 513:532–541 (nöron sayıları).',
@@ -112,6 +114,8 @@ export const JT = {
     toBrain: '🧠 Brain journey',
     backPlatform: '← Platform',
     backPlatformAria: 'Back to the platform',
+    langAria: 'TR, switch to Turkish',
+    cardAria: 'Level information',
     lv: {
       brain: {
         src: 'Azevedo et al. (2009), J. Comp. Neurol. 513:532–541 (neuron counts).',

@@ -8,6 +8,8 @@ export default defineConfig({
   trailingSlash: 'always',
   // '_' ile başlayan klasörleri bazı barındırıcılar ayırdığı için derleme dosyaları 'assets/' altında
   build: { assets: 'assets' },
+  // github-dark-default: koyu zeminde yorum rengi dahil tüm renkler WCAG AA kontrastını (≥ 4,5) sağlıyor
+  markdown: { shikiConfig: { theme: 'github-dark-default' } },
   integrations: [mdx()],
   vite: { build: { chunkSizeWarningLimit: 900 } },
 });

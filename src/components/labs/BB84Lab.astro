@@ -9,6 +9,7 @@ const T = {
     rerun: 'Yeni fotonlar gönder',
     sifted: 'Elenen (ortak baz) bit', errs: 'Uyuşmayan bit', qber: 'QBER (Hata oranı)',
     cA: 'Alice (bit / baz)', cE: 'Eve', cB: 'Bob (baz / bit)', cS: 'Durum',
+    tbl: 'Foton foton sonuç tablosu',
   },
   en: {
     title: 'Interactive BB84 simulator (Alice · Eve · Bob)',
@@ -16,6 +17,7 @@ const T = {
     rerun: 'Send new photons',
     sifted: 'Sifted key bits', errs: 'Mismatched bits', qber: 'QBER (Error rate)',
     cA: 'Alice (bit / basis)', cE: 'Eve', cB: 'Bob (basis / bit)', cS: 'Outcome',
+    tbl: 'Photon-by-photon results table',
   },
 }[lang];
 ---
@@ -32,7 +34,7 @@ const T = {
     <div><span>{T.qber}</span><b data-m="qber"></b></div>
   </div>
   <p class="qkd-res ok" data-msg></p>
-  <div class="qkd-tbl-wrap">
+  <div class="qkd-tbl-wrap" tabindex="0" role="region" aria-label={T.tbl}>
     <table class="qkd-tbl">
       <thead><tr><th>#</th><th>{T.cA}</th><th>{T.cE}</th><th>{T.cB}</th><th>{T.cS}</th></tr></thead>
       <tbody data-rows></tbody>
@@ -55,6 +57,7 @@ const T = {
   .qkd-res { padding: 11px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-2); font-size: 14px; line-height: 1.5; margin: 0 0 12px; }
   .qkd-res.ok { border-color: color-mix(in srgb, var(--ok) 55%, transparent); background: color-mix(in srgb, var(--ok) 9%, var(--bg-2)); }
   .qkd-res.bad { border-color: color-mix(in srgb, #ff5c7a 65%, transparent); background: color-mix(in srgb, #ff5c7a 10%, var(--bg-2)); }
+  .qkd-tbl-wrap:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
   .qkd-tbl-wrap { max-height: 240px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; }
   .qkd-tbl { width: 100%; border-collapse: collapse; font: 12.5px var(--mono); margin: 0; }
   /* Tablo satırları JavaScript ile üretilir: :global() */

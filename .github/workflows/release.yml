@@ -1,6 +1,6 @@
-# Bir sürüm etiketi (ör. v0.3.1) gönderildiğinde: testleri çalıştır, çevrimdışı sürümü derle,
+# Bir sürüm etiketi (ör. v0.3.2) gönderildiğinde: testleri çalıştır, çevrimdışı sürümü derle,
 # çevrimdışı paketi ve Qiskit defterlerini ZIP olarak GitHub Releases'a ekle.
-#   git tag v0.3.1 && git push origin v0.3.1
+#   git tag v0.3.2 && git push origin v0.3.2
 name: Sürüm
 
 on:

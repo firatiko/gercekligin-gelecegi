@@ -6,8 +6,8 @@ const t = QPEL[getLang(Astro.url)];
 ---
 <div class="lab" data-lab="qpe">
   <div class="lab-head"><span class="lab-title">{t.title}</span><span class="lab-tag">{t.tag}</span></div>
-  <div class="slider"><label>{t.phi}</label><input data-phi type="range" min="0" max="0.999" step="0.001" value="0.3125"><output></output></div>
-  <div class="slider"><label>{t.t}</label><input data-t type="range" min="2" max="8" step="1" value="4"><output></output></div>
+  <div class="slider"><label>{t.phi}</label><input data-phi aria-label={t.phi} type="range" min="0" max="0.999" step="0.001" value="0.3125"><output></output></div>
+  <div class="slider"><label>{t.t}</label><input data-t aria-label={t.t} type="range" min="2" max="8" step="1" value="4"><output></output></div>
   <div class="controls">
     <button class="btn small" data-set="0.25">φ = 1/4</button>
     <button class="btn small" data-set="0.3125">φ = 5/16</button>

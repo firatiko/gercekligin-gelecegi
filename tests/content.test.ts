@@ -155,3 +155,47 @@ describe('Keşif modülü (Beyinden triptofana)', () => {
     expect(main).not.toMatch(/href = back/);
   });
 });
+
+/** src altındaki .astro dosyaları ve Keşif modülünün şablonu */
+function markupFiles(dir = 'src'): string[] {
+  return readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? markupFiles(p) : p.endsWith('.astro') ? [p] : [];
+  });
+}
+
+describe('Erişilebilirlik ve yayın dosyaları', () => {
+  it('her kaydırıcının ve seçim kutusunun erişilebilir adı var (aria-label, label for ya da saran label)', () => {
+    const files = [...markupFiles(), 'labs/triptofan-super-isima/src/template.html'];
+    let checked = 0;
+    for (const f of files) {
+      const src = readFileSync(f, 'utf8');
+      for (const m of src.matchAll(/<(input[^>]*type="range"[^>]*|select\b[^>]*)>/g)) {
+        checked++;
+        const tag = m[1];
+        const before = src.slice(0, m.index);
+        const id = tag.match(/\bid="([^"]+)"/)?.[1];
+        const named = /aria-label(ledby)?=/.test(tag);
+        const forLabel = id !== undefined && src.includes(`for="${id}"`);
+        const wrapped = before.lastIndexOf('<label') > before.lastIndexOf('</label>');
+        expect(named || forLabel || wrapped, `${f}: <${tag.slice(0, 60)}…>`).toBe(true);
+      }
+    }
+    expect(checked).toBeGreaterThan(30);
+  });
+  it('404 sayfası iki dilli ve arama motorlarına kapalı', () => {
+    const page = readFileSync('src/pages/404.astro', 'utf8');
+    expect(page).toContain('noindex');
+    expect(page).toContain('Sayfa bulunamadı');
+    expect(page).toContain('Page not found');
+    expect(readFileSync('src/layouts/Base.astro', 'utf8')).toContain('<meta name="robots" content="noindex" />');
+  });
+  it('güvenlik politikası ve Dependabot ayarı yerinde', () => {
+    const sec = readFileSync('SECURITY.md', 'utf8');
+    expect(sec).toContain('Report a vulnerability');
+    expect(sec).toContain('firatiko.dev@gmail.com');
+    const dep = parse(readFileSync('.github/dependabot.yml', 'utf8'));
+    expect(dep.version).toBe(2);
+    expect(dep.updates.map((u: { 'package-ecosystem': string }) => u['package-ecosystem']).sort()).toEqual(['github-actions', 'npm']);
+  });
+});

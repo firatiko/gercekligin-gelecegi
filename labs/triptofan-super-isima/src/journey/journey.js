@@ -183,7 +183,7 @@ export function initJourney(opt) {
     const l = T(), box = $('jladder');
     const rows = LEVELS.map((L, i) => ({ name: l.lv[L.id].name, size: l.lv[L.id].size, i }));
     rows.push({ name: l.labRung.name, size: l.labRung.size, i: LEVELS.length });
-    box.innerHTML = `<h3>${l.ladder}</h3>` + rows.map((r) => `<button class="rung${r.i === cur ? ' on' : ''}${r.i === LEVELS.length ? ' lab' : ''}" data-i="${r.i}"><i></i><span>${r.name}</span><em>${r.size}</em></button>`).join('');
+    box.innerHTML = `<h2>${l.ladder}</h2>` + rows.map((r) => `<button class="rung${r.i === cur ? ' on' : ''}${r.i === LEVELS.length ? ' lab' : ''}" data-i="${r.i}"><i></i><span>${r.name}</span><em>${r.size}</em></button>`).join('');
     box.querySelectorAll('.rung').forEach((b) => b.addEventListener('click', () => {
       const i = +b.dataset.i;
       if (i === LEVELS.length) goLab(); else goTo(i);
@@ -192,7 +192,8 @@ export function initJourney(opt) {
   function applyTop() {
     const l = T();
     $('jTitle').textContent = l.title; $('jSub').textContent = l.subtitle;
-    $('btnJLab').innerHTML = `<span class="lg">${l.lab}</span><span class="sh">${l.labShort}</span>`; $('btnJLang').textContent = l.lang;
+    $('btnJLab').innerHTML = `<span class="lg">${l.lab}</span><span class="sh">${l.labShort}</span>`; $('btnJLang').textContent = l.lang; $('btnJLang').setAttribute('aria-label', l.langAria);
+    $('jcard').setAttribute('aria-label', l.cardAria);
     $('btnJUp').textContent = l.up; $('jKeys').textContent = l.keys;
     $('btnJCard').textContent = l.info;
   }

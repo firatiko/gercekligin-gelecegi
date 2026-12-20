@@ -1,5 +1,18 @@
 # Sürüm notları
 
+## 0.3.2 · 20 Aralık 2026
+
+- **Erişilebilirlik:** axe-core taramasında (WCAG 2.2 AA ve iyi uygulamalar) masaüstü ve telefon boyutunda 45 sayfanın hiçbirinde bulgu kalmadı. Önceki taramada 2 kritik kural (12 kaydırıcı ve 2 seçim kutusu adsızdı) ve 50 düşük kontrastlı kod yorumu vardı.
+  - Bütün kaydırıcılar ve 3D simülasyondaki algoritma seçimi görünen etiketleriyle aynı erişilebilir adı taşıyor.
+  - Kod bloklarında `github-dark-default` teması: yorum rengi dahil bütün renkler en az 4,5 kontrast oranında.
+  - Ekrana sığmayıp yana kayan formül, tablo ve devre kutuları klavyeyle odaklanıp kaydırılabiliyor; BB84 sonuç tablosu adlandırılmış bir bölge.
+  - 3D simülasyon sayfasında ana bölge ve sayfa başlığı (h1); telefonda araç çubuğu yazıları ekran okuyucu için korunuyor.
+  - Kriptografi karşılaştırma tablosunun boş başlık hücresi dolduruldu.
+- **Keşif modülü (1.1.1):** platforma dönüş ve dil düğmelerinin erişilebilir adı görünen yazıyla başlıyor; yan paneller, zaman çizelgesi ve yolculuk katmanı adlandırılmış bölgeler; ölçek merdiveni başlığı doğru düzeyde; kaydırılabilir bilgi kartı klavyeyle odaklanabiliyor; görünüm onay kutuları büyütüldü.
+- **404 sayfası:** bulunamayan adresler için iki dilli sayfa; arama motorlarına kapalı (`noindex`).
+- **Güvenlik ve bakım:** `SECURITY.md` (özel güvenlik açığı bildirimi ve e-posta), `.github/dependabot.yml` (haftalık npm, aylık GitHub Actions güncellemeleri).
+- **Testler:** form denetimlerinin etiketlerini, 404 sayfasını ve güvenlik/bakım dosyalarını denetleyen yeni testler.
+
 ## 0.3.1 · 10 Aralık 2026
 
 - **Keşif · Beyinden triptofana:** 15 cm'den 1 nm'ye 3D ölçek yolculuğu (beyin, korteks, nöron, akson, mikrotübül, tubulin dimeri) ve mikrotübüllerdeki triptofan ağlarında süper ışıma laboratuvarı. Ana sayfada yeni "Keşif · Vaka Çalışmaları" bölümü; site haritasında yeni sayfa.

@@ -10,9 +10,9 @@ const t = QFTL[getLang(Astro.url)];
     <label class="sel">{t.n}: <select data-n><option>3</option><option selected>4</option></select></label>
     <label class="sel">{t.input}: <select data-mode><option value="basis">{t.basis}</option><option value="per">{t.periodic}</option></select></label>
   </div>
-  <div class="slider" data-row="x"><label>{t.x}</label><input data-x type="range" min="0" max="15" value="1"><output></output></div>
-  <div class="slider" data-row="r" hidden><label>{t.r}</label><input data-r type="range" min="1" max="8" value="4"><output></output></div>
-  <div class="slider" data-row="o" hidden><label>{t.shift}</label><input data-o type="range" min="0" max="7" value="0"><output></output></div>
+  <div class="slider" data-row="x"><label>{t.x}</label><input data-x aria-label={t.x} type="range" min="0" max="15" value="1"><output></output></div>
+  <div class="slider" data-row="r" hidden><label>{t.r}</label><input data-r aria-label={t.r} type="range" min="1" max="8" value="4"><output></output></div>
+  <div class="slider" data-row="o" hidden><label>{t.shift}</label><input data-o aria-label={t.shift} type="range" min="0" max="7" value="0"><output></output></div>
   <p class="st">{t.inT}</p>
   <canvas class="ph" data-in></canvas>
   <p class="st">{t.outT}</p>

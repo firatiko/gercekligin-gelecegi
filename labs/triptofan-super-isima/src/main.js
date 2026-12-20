@@ -741,12 +741,16 @@ function applyLang() {
   $('jr').setAttribute('aria-label', l.aria.journey);
   $('selMode').setAttribute('aria-label', l.aria.timeMode);
   $('selSpeed').setAttribute('aria-label', l.aria.speed);
+  $('timeline').setAttribute('aria-label', l.aria.timeline);
+  $('asideLeft').setAttribute('aria-label', l.aria.settings);
+  $('asideRight').setAttribute('aria-label', l.aria.panels);
   document.querySelectorAll('[data-t]').forEach((el) => { const v = l[el.dataset.t]; if (typeof v === 'string') el.textContent = v; });
   $('btnLang').textContent = l.lang;
+  $('btnLang').setAttribute('aria-label', JT[st.lang].langAria);
   $('btnJourney').textContent = JT[st.lang].toBrain;
   for (const id of ['btnBackPlatform', 'btnJBack']) {
     $(id).innerHTML = `<span aria-hidden="true">←</span><span class="bp-t">${JT[st.lang].backPlatform.replace(/^←\s*/, '')}</span>`;
-    $(id).setAttribute('aria-label', JT[st.lang].backPlatformAria);
+    $(id).title = JT[st.lang].backPlatformAria;   // görünen ad "Platform"; açıklama ipucu olarak
   }
   journey?.applyLang();
   $('legPho').textContent = st.lang === 'tr' ? 'UV foton' : 'UV photon';

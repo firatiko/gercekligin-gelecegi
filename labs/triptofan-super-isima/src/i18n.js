@@ -131,7 +131,7 @@ export const STR = {
     lang: 'EN',
     workerFallback: 'Not: tarayıcı Web Worker açamadı; hesaplar ana iş parçacığında yapılıyor.',
     ctxLost: 'WebGL bağlamı kesildi; geri yükleniyor…',
-    aria: { journey: 'Ölçek yolculuğu', timeMode: 'Zaman ölçeği', speed: 'Oynatma hızı' },
+    aria: { journey: 'Ölçek yolculuğu', timeMode: 'Zaman ölçeği', speed: 'Oynatma hızı', timeline: 'Zaman çizelgesi', settings: 'Model ayarları', panels: 'Grafikler ve iddialar' },
     refLabel: 'ref',
   },
   en: {
@@ -266,7 +266,7 @@ export const STR = {
     lang: 'TR',
     workerFallback: 'Note: the browser could not open a Web Worker; computations run on the main thread.',
     ctxLost: 'WebGL context lost; restoring…',
-    aria: { journey: 'Scale journey', timeMode: 'Time scale', speed: 'Playback speed' },
+    aria: { journey: 'Scale journey', timeMode: 'Time scale', speed: 'Playback speed', timeline: 'Timeline', settings: 'Model settings', panels: 'Charts and claims' },
     refLabel: 'ref',
   },
 };
